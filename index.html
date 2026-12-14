@@ -92,6 +92,11 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .blank{flex:1;min-height:170px;border:2px dashed #dde0e5;border-radius:22px;display:grid;place-items:center;text-align:center;color:var(--ink3);font-size:15px;padding:20px;margin-bottom:14px}
 .blank b{display:block;color:var(--ink);font-size:19px;margin-top:6px}
 .hint{display:block;margin:0 auto 12px;font-size:15px;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+.brk{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 8px 40px}
+.brk .ic{width:64px;height:64px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center;font-size:30px;font-weight:800;margin-bottom:18px}
+.brk h2{margin:0 0 12px;font-size:32px;letter-spacing:-.02em}
+.brk p{margin:0;font-size:16px;color:var(--ink);line-height:1.6;text-wrap:balance;word-break:keep-all}
+.brk p.sub{margin-top:10px;font-size:14px;color:var(--ink2)}
 .intro{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding-bottom:30px}
 .intro .lab{font-size:14px;font-weight:700;color:var(--blue);margin-bottom:10px}
 .intro .pj{font-family:var(--jp);font-size:30px;font-weight:800;line-height:1.35}
@@ -200,8 +205,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="phrases.js?v=4"></script>
-<script src="srs.js?v=4"></script>
+<script src="phrases.js?v=5"></script>
+<script src="srs.js?v=5"></script>
 <script>
 /* ---------- 저장 ---------- */
 const KEY = "jp81.v1";
@@ -301,26 +306,37 @@ const todayIds = () => ORDERED.filter(p => S.cards[p.id] && S.cards[p.id].last =
 function startRun(mode, items, opts = {}) {
   if (!items.length) return;
   run = { mode, items, i: 0, shown: false, hint: false, intro: false, counts: { good: 0, hard: 0, again: 0 }, repeats: 0, tries: {}, back: opts.back || view, title: opts.title || "" };
-  /* 처음 보는 문장은 먼저 일본어를 보여 주고(배우기), 3문장 뒤에 문제로 낸다 */
-  if (mode === "study") run.items = SRS.teachFirst(run.items, it => it.kind === "new");
-  if (mode === "practice") run.items = SRS.teachFirst(run.items, it => !S.cards[it.id]);
   if (mode === "study") run.items.forEach(it => { if (it.kind === "new") it.isNew = true; });
   checkIntro(); view = "study"; render();
 }
 function checkIntro() {
-  const it = run.items[run.i]; if (!it) return;
+  const it = run.items[run.i]; if (!it || it.kind === "break") { run.intro = false; return; }
   const p = BY.get(it.id);
   run.intro = run.mode === "study" && it.kind === "learn" && p.pat !== null && !S.seenPat[p.pat];
 }
 function startStudy() {
   const q = SRS.todayQueue(S, PHRASES, PLAN, day());
-  /* 새 문장 따로, 복습 따로가 아니라 한데 넣고 매번 새로 섞는다 */
-  startRun("study", SRS.shuffle([...q.fresh.map(id => ({ id, kind: "new" })), ...q.review.map(id => ({ id, kind: "rev" }))]), { back: "home" });
+  /* 새 문장을 차례로 보여 준 뒤 '이제 복습!', 그다음 새 문장 + 복습을 섞어서 문제로 */
+  startRun("study", SRS.lesson(q.fresh.map(id => ({ id, kind: "new" })), q.review.map(id => ({ id, kind: "rev" }))), { back: "home" });
 }
-const practice = (ids, title, back) => startRun("practice", SRS.shuffle(ids).map(id => ({ id, kind: "prac" })), { title, back });
+const practice = (ids, title, back) => {
+  const e = id => ({ id, kind: "prac" });
+  startRun("practice", SRS.lesson(ids.filter(id => !S.cards[id]).map(e), ids.filter(id => S.cards[id]).map(e)), { title, back });
+};
 
 function Study() {
-  const it = run.items[run.i], p = BY.get(it.id), total = run.items.length;
+  const it = run.items[run.i], total = run.items.length;
+  if (it.kind === "break") {
+    const nLearn = run.items.slice(0, run.i).filter(e => e.kind === "learn").length, nRev = total - run.i - 1 - nLearn;
+    $app.innerHTML = `<div class="screen"><div class="top"><button class="x" data-go="quit" aria-label="닫기">×</button><div class="bar"><i style="width:${run.i / total * 100}%"></i></div><span class="cnt">${run.i + 1} / ${total}</span></div>
+      <div class="brk"><div class="ic">✓</div><h2>이제 복습!</h2>
+        <p>새 문장 ${nLearn}개${nRev > 0 ? `와 전에 배운 문장 ${nRev}개` : ""}를 섞어서 문제로 내요.</p>
+        <p class="sub">한국어를 보고 일본어를 떠올린 다음 정답을 확인해요. 틀린 문장은 조금 뒤에 한 번 더 나와요.</p></div>
+      <button class="btn dark" data-go="next">복습 시작</button>
+    </div>`;
+    return;
+  }
+  const p = BY.get(it.id);
   const kindTag = { learn: `<span class="tag new">처음 보기</span>`, new: `<span class="tag new">새 문장</span>`, rev: `<span class="tag rev">복습</span>`, again: `<span class="tag again">한 번 더</span>`,
     prac: `<span class="tag prac">${esc(run.title || "연습")}</span>`, hardp: `<span class="tag hardp">★ 어려운 문장</span>` }[it.kind];
   const patTag = p.pat === null ? `<span class="tag">통째로</span>` : `<span class="tag">패턴 ${p.pat + 1}</span>`;
@@ -349,7 +365,7 @@ function Study() {
   }
   const c = S.cards[p.id], isHard = !!S.hard[p.id];
   const bottom = it.kind === "learn"
-    ? `<div class="grade"><p class="learn">처음 보는 문장이에요. 일본어와 발음을 보면서 소리 내서 3번 따라 말해 보세요. 조금 뒤에 문제로 나와요.</p>
+    ? `<div class="grade"><p class="learn">처음 보는 문장이에요. 일본어와 발음을 보면서 소리 내서 3번 따라 말해 보세요. 새 문장을 다 보고 나면 섞어서 문제로 나와요.</p>
         <button class="btn dark" data-go="next">따라 말했어요</button></div>`
     : run.mode === "study"
     ? `<div class="grade"><p>얼마나 기억났어요?</p><div class="gr">

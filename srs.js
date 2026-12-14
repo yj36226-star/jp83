@@ -94,14 +94,14 @@ const SRS = (() => {
     return a;
   }
 
-  /* 처음 보는 문장: 먼저 일본어를 보여 주는 '배우기' 카드로 바꾸고, 원래 문제 카드는 gap칸 뒤에 넣기 */
-  function teachFirst(list, isNew, gap = 3) {
-    let out = list.map(e => (isNew(e) ? { ...e, kind: "learn" } : e));
-    for (let i = list.length - 1; i >= 0; i--) if (isNew(list[i])) out = requeue(out, i, list[i], gap);
-    return out;
+  /* 하루 공부 순서 (대표님: "문장 5개 나오고 그 다음에 순서 섞어서 복습, 이제 복습! 신호")
+     1) 새 문장을 차례로 보여 주기(learn) 2) '이제 복습!' 신호(break) 3) 새 문장 + 복습 문장을 섞어서 문제로 */
+  function lesson(fresh, others) {
+    if (!fresh.length) return shuffle(others);
+    return [...fresh.map(e => ({ ...e, kind: "learn" })), { kind: "break" }, ...shuffle([...fresh, ...others])];
   }
 
   return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
-           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, teachFirst };
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson };
 })();
 if (typeof module !== "undefined") module.exports = SRS;
