@@ -94,7 +94,14 @@ const SRS = (() => {
     return a;
   }
 
+  /* 처음 보는 문장: 먼저 일본어를 보여 주는 '배우기' 카드로 바꾸고, 원래 문제 카드는 gap칸 뒤에 넣기 */
+  function teachFirst(list, isNew, gap = 3) {
+    let out = list.map(e => (isNew(e) ? { ...e, kind: "learn" } : e));
+    for (let i = list.length - 1; i >= 0; i--) if (isNew(list[i])) out = requeue(out, i, list[i], gap);
+    return out;
+  }
+
   return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
-           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue };
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, teachFirst };
 })();
 if (typeof module !== "undefined") module.exports = SRS;
