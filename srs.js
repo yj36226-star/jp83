@@ -53,7 +53,14 @@ const SRS = (() => {
     d.done -= 1; d[g] -= 1;
     if (tok.isNew) d.new -= 1;
     /* 이 답 때문에 생긴 빈 기록이면 지운다 (다른 답이나 본 기록이 있으면 남긴다) */
-    if (tok.newDay && !d.done && !(d.shown || []).length && !d.missed.length && !(d.added || []).length) delete s.days[day];
+    if (tok.newDay && !d.done && !(d.shown || []).length && !d.missed.length && !(d.added || []).length && !(d.repeat || []).length) delete s.days[day];
+  }
+
+  /* 틀려서 같은 날 '한 번 더' 볼 문장: 홈에 갔다 와도 남도록 그날 기록에 둔다 */
+  function addRepeat(s, day, id) { (dayOf(s, day).repeat ||= []).push(id); }
+  function dropRepeat(s, day, id) {
+    const r = (s.days[day] || {}).repeat || [], k = r.indexOf(id);
+    if (k >= 0) r.splice(k, 1);
   }
 
   /* 새 문장 '처음 보기'를 본 것을 그날 기록에 남긴다 (문제 전에 나가도 다시 보기부터 하지 않게) */
@@ -92,15 +99,19 @@ const SRS = (() => {
     let room = plan.pages - out.done - out.pending.length;   // 보기 끝난 새 문장은 문제 1쪽 남음
     if (room <= 0) return out;
     const limit = Math.max(phrases.filter(p => p.day === n).length, plan.catchUp) - started.size;
-    out.fresh = phrases.filter(p => !card(p) && !shown.has(p.id) && p.day <= n).sort((a, b) => a.ord - b.ord)
-      .slice(0, Math.max(0, Math.min(limit, Math.floor(room / 2)))).map(p => p.id);
+    const unseen = phrases.filter(p => !card(p) && !shown.has(p.id) && p.day <= n).sort((a, b) => a.ord - b.ord);
+    const seen = phrases.filter(p => card(p) && card(p).last !== day);   // 복습 후보
+    const most = Math.min(Math.floor(room / 2), unseen.length);
+    let f = Math.max(0, Math.min(limit, most));
+    /* 복습할 문장이 모자라 10쪽이 안 되면 밀린 새 문장을 더 넣어 채운다 (전날 덜 하고 넘어간 경우) */
+    while (f < most && 2 * f + Math.min(seen.length, room - 2 * f) < room) f++;
+    out.fresh = unseen.slice(0, f).map(p => p.id);
     room -= out.fresh.length * 2;
     /* 보기 기록(shown)이 없던 예전 날(2026-12-15까지): 그날 문제를 하나라도 풀었으면
        그 판의 '처음 보기'는 문제 전에 이미 다 본 것 → 남은 새 문장은 문제만 (쪽수는 그대로) */
     if (d.shown === undefined && day <= LEGACY_UNTIL && started.size && out.fresh.length) {
       out.pending = out.fresh; out.fresh = []; out.done += out.pending.length;
     }
-    const seen = phrases.filter(p => card(p) && card(p).last !== day);
     const hard = p => (s.hard[p.id] ? 0 : 1);
     const due = seen.filter(p => card(p).due <= day)
       .sort((a, b) => card(a).due.localeCompare(card(b).due) || hard(a) - hard(b) || card(b).lapses - card(a).lapses || a.ord - b.ord);
@@ -145,6 +156,6 @@ const SRS = (() => {
   }
 
   return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
-           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages, markShown, pagesLeft };
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages, markShown, pagesLeft, addRepeat, dropRepeat };
 })();
 if (typeof module !== "undefined") module.exports = SRS;
