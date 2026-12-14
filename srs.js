@@ -50,10 +50,20 @@ const SRS = (() => {
     if (tok.prev) s.cards[id] = tok.prev; else delete s.cards[id];
     if (tok.hard) { delete s.hard[id]; d.added = d.added.filter(x => x !== id); }
     if (tok.missed) d.missed = d.missed.filter(x => x !== id);
-    if (tok.newDay) { delete s.days[day]; return; }
     d.done -= 1; d[g] -= 1;
     if (tok.isNew) d.new -= 1;
+    /* 이 답 때문에 생긴 빈 기록이면 지운다 (다른 답이나 본 기록이 있으면 남긴다) */
+    if (tok.newDay && !d.done && !(d.shown || []).length && !d.missed.length && !(d.added || []).length) delete s.days[day];
   }
+
+  /* 새 문장 '처음 보기'를 본 것을 그날 기록에 남긴다 (문제 전에 나가도 다시 보기부터 하지 않게) */
+  function markShown(s, id, day) {
+    const d = dayOf(s, day);
+    (d.shown ||= []).includes(id) || d.shown.push(id);
+  }
+  /* 남은 쪽: 새 문장 2쪽(보기 + 문제), 보기 끝난 새 문장 1쪽, 복습 1쪽 */
+  const pagesLeft = x => x.fresh.length * 2 + (x.pending || []).length + x.review.length;
+
 
   /* 쪽수: '이제 복습!' 신호와 '한 번 더'는 세지 않는다 */
   function pages(items, i) {
@@ -69,14 +79,19 @@ const SRS = (() => {
      - 복습: 남은 쪽을 날짜가 된 문장부터 채우고, 그래도 남으면 어려운 문장 > 오래 못 본 문장으로 채움 (반복)
      - 오늘 이미 한 만큼 줄어듦 */
   function todayQueue(s, phrases, plan, day) {
-    const n = dayNo(s, plan, day), out = { n, fresh: [], review: [] };
+    const n = dayNo(s, plan, day), out = { n, done: 0, fresh: [], pending: [], review: [] };
     if (n < 1) return out;
-    const card = p => s.cards[p.id];
-    const newToday = (s.days[day] || {}).new || 0;
-    let room = plan.pages - phrases.filter(p => card(p) && card(p).last === day).length - newToday;
+    const card = p => s.cards[p.id], d = s.days[day] || {};
+    const shown = new Set(d.shown || []);
+    out.pending = phrases.filter(p => !card(p) && shown.has(p.id)).sort((a, b) => a.ord - b.ord).map(p => p.id);
+    const doneToday = phrases.filter(p => card(p) && card(p).last === day);
+    /* 오늘 시작한 새 문장 = 오늘 '처음 보기'를 본 것 + 오늘 처음 문제를 푼 것 (보기 쪽은 한 번만 셈) */
+    const started = new Set([...shown, ...doneToday.filter(p => card(p).seen === 1).map(p => p.id)]);
+    out.done = doneToday.length + started.size;       // 오늘 한 쪽 (푼 문제 + 본 '처음 보기')
+    let room = plan.pages - out.done - out.pending.length;   // 보기 끝난 새 문장은 문제 1쪽 남음
     if (room <= 0) return out;
-    const limit = Math.max(phrases.filter(p => p.day === n).length, plan.catchUp) - newToday;
-    out.fresh = phrases.filter(p => !card(p) && p.day <= n).sort((a, b) => a.ord - b.ord)
+    const limit = Math.max(phrases.filter(p => p.day === n).length, plan.catchUp) - started.size;
+    out.fresh = phrases.filter(p => !card(p) && !shown.has(p.id) && p.day <= n).sort((a, b) => a.ord - b.ord)
       .slice(0, Math.max(0, Math.min(limit, Math.floor(room / 2)))).map(p => p.id);
     room -= out.fresh.length * 2;
     const seen = phrases.filter(p => card(p) && card(p).last !== day);
@@ -91,7 +106,7 @@ const SRS = (() => {
 
   function tomorrow(s, phrases, plan, day) {
     const x = todayQueue(s, phrases, plan, addDays(day, 1));
-    return { n: x.n, fresh: x.fresh.length, review: x.review.length };
+    return { n: x.n, fresh: x.fresh.length, review: x.review.length + x.pending.length };
   }
 
   function streak(days, day) {
@@ -124,6 +139,6 @@ const SRS = (() => {
   }
 
   return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
-           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages };
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages, markShown, pagesLeft };
 })();
 if (typeof module !== "undefined") module.exports = SRS;
