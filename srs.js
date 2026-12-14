@@ -78,6 +78,7 @@ const SRS = (() => {
      - 새 문장: 그날 계획한 만큼 (빠진 날을 따라잡을 때는 하루 plan.catchUp개까지)
      - 복습: 남은 쪽을 날짜가 된 문장부터 채우고, 그래도 남으면 어려운 문장 > 오래 못 본 문장으로 채움 (반복)
      - 오늘 이미 한 만큼 줄어듦 */
+  const LEGACY_UNTIL = "2026-12-15";   // 보기 기록을 남기기 시작한 날
   function todayQueue(s, phrases, plan, day) {
     const n = dayNo(s, plan, day), out = { n, done: 0, fresh: [], pending: [], review: [] };
     if (n < 1) return out;
@@ -94,6 +95,11 @@ const SRS = (() => {
     out.fresh = phrases.filter(p => !card(p) && !shown.has(p.id) && p.day <= n).sort((a, b) => a.ord - b.ord)
       .slice(0, Math.max(0, Math.min(limit, Math.floor(room / 2)))).map(p => p.id);
     room -= out.fresh.length * 2;
+    /* 보기 기록(shown)이 없던 예전 날(2026-12-15까지): 그날 문제를 하나라도 풀었으면
+       그 판의 '처음 보기'는 문제 전에 이미 다 본 것 → 남은 새 문장은 문제만 (쪽수는 그대로) */
+    if (d.shown === undefined && day <= LEGACY_UNTIL && started.size && out.fresh.length) {
+      out.pending = out.fresh; out.fresh = []; out.done += out.pending.length;
+    }
     const seen = phrases.filter(p => card(p) && card(p).last !== day);
     const hard = p => (s.hard[p.id] ? 0 : 1);
     const due = seen.filter(p => card(p).due <= day)
