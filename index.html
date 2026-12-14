@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="일본어 30일">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>일본어 문장 · 30일</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --ink:#191c21; --ink2:#59606b; --ink3:#9aa1ab; --line:#eceef1; --card:#f5f6f8;
+  --green:#18794e; --green-bg:#e3f4ea; --amber:#9a5b00; --amber-bg:#fdf1d8;
+  --red:#b42828; --red-bg:#fce8e8; --blue:#1d55c4; --blue-bg:#e8f0fe; --violet:#5b3fa3; --violet-bg:#efeaf9;
+  --star:#c27c00;
+  --jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Pretendard",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#fff;color:var(--ink)}
+body{font:16px/1.5 "Pretendard","Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+#app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 16px)}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.small{color:var(--ink3);font-size:13.5px}
+.btn{display:block;width:100%;border-radius:16px;padding:16px;font-size:17px;font-weight:700;text-align:center}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.ghost{background:var(--card)}
+.btn+.btn{margin-top:8px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--ink);transition:width .25s}
+b.f{font-weight:800}
+.s{color:var(--blue);font-weight:600}
+
+/* 오늘 */
+.headrow{display:flex;justify-content:space-between;align-items:center}
+.streak{background:#fff3e0;color:#a14d00;border-radius:99px;padding:3px 11px;font-size:13.5px;font-weight:700}
+h1{margin:4px 0 2px;font-size:27px;letter-spacing:-.02em}
+h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
+.phase{margin:0 0 14px;color:var(--ink2);font-size:14.5px}
+.big{background:var(--card);border-radius:22px;padding:20px}
+.big .n{font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big .n small{font-size:20px;font-weight:700;margin-left:3px}
+.split{display:flex;gap:8px;margin:12px 0 16px}
+.split span{flex:1;background:#fff;border-radius:12px;padding:8px 11px;font-size:13.5px;color:var(--ink2)}
+.split b{display:block;font-size:19px;color:var(--ink)}
+.split em{display:block;font-style:normal;font-size:12px;color:var(--amber)}
+.big .doneh{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;margin-bottom:6px}
+.big .doneh i{width:34px;height:34px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center;font-style:normal;font-size:18px}
+.big p{margin:0 0 14px;color:var(--ink2);font-size:14.5px}
+.big ol{margin:4px 0 16px;padding-left:20px;font-size:15px;line-height:1.7}
+.pats{margin-top:14px}
+.pats h4,.sec{margin:22px 2px 8px;font-size:15px;font-weight:700}
+.pats h4{margin-top:4px}
+.patchip{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:14px}
+.patchip .pj{font-family:var(--jp);font-weight:800;font-size:15.5px}
+.patchip .pk{color:var(--ink2)}
+.voice{margin-top:12px;background:var(--amber-bg);color:#6b4200;border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.55}
+.voice b{color:#4d2f00}
+.total{margin:20px 2px 8px;display:flex;justify-content:space-between;font-size:14.5px}
+.total+.bar i{background:var(--green)}
+.seen{margin:6px 2px 0;font-size:13px;color:var(--ink3)}
+.hardlink{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;background:#fff8e8;border-radius:14px;padding:12px 14px;font-size:14.5px;font-weight:700;color:#7a4b00}
+
+.tabbar{position:sticky;bottom:0;display:flex;background:rgba(255,255,255,.96);border-top:1px solid var(--line);
+  margin:18px -20px calc(-16px - env(safe-area-inset-bottom));padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;text-align:center;font-size:12px;color:var(--ink3);padding:4px 0;position:relative}
+.tabbar b{display:block;font-size:19px;line-height:1.25;font-weight:500}
+.tabbar .on{color:var(--ink);font-weight:700}
+.tabbar sup{position:absolute;top:0;left:calc(50% + 8px);background:var(--star);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 6px;line-height:1.4}
+
+/* 공부 */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.top .x{font-size:26px;color:var(--ink2);line-height:1;padding:4px 6px 4px 0}
+.top .bar{flex:1;height:6px}
+.top .cnt{font-size:14px;font-weight:700}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--ink2);background:var(--card);border-radius:8px;padding:3px 9px;margin:0 4px 4px 0}
+.tag.new{background:var(--blue-bg);color:var(--blue)}
+.tag.rev{background:var(--violet-bg);color:var(--violet)}
+.tag.again{background:var(--red-bg);color:var(--red)}
+.tag.prac{background:var(--card);color:var(--ink)}
+.tag.hardp{background:#fff3d6;color:#8a5600}
+.q{margin:16px 0 6px;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.35;word-break:keep-all}
+.say{color:var(--ink2);font-size:15px;margin:0 0 18px}
+.blank{flex:1;min-height:170px;border:2px dashed #dde0e5;border-radius:22px;display:grid;place-items:center;text-align:center;color:var(--ink3);font-size:15px;padding:20px;margin-bottom:14px}
+.blank b{display:block;color:var(--ink);font-size:19px;margin-top:6px}
+.hint{display:block;margin:0 auto 12px;font-size:15px;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+.intro{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding-bottom:30px}
+.intro .lab{font-size:14px;font-weight:700;color:var(--blue);margin-bottom:10px}
+.intro .pj{font-family:var(--jp);font-size:30px;font-weight:800;line-height:1.35}
+.intro .pp{font-size:19px;font-weight:700;color:var(--ink2);margin-top:4px}
+.intro .pk{font-size:22px;font-weight:800;margin-top:14px}
+.intro .pw{font-size:15px;color:var(--ink2);margin:10px 10px 0;word-break:keep-all}
+.intro .pn{margin-top:18px;font-size:14px;color:var(--ink3)}
+.ans{background:var(--card);border-radius:22px;padding:18px;margin-top:10px}
+.ans .ko{font-size:15.5px;font-weight:700;color:var(--ink2);margin-bottom:6px;word-break:keep-all}
+.ans .ja{font-family:var(--jp);font-size:23px;font-weight:600;line-height:1.45;line-break:strict;text-wrap:balance}
+.ans .ja b,.ans .pr b{font-weight:800}
+.ans .pr{font-size:20px;font-weight:600;margin-top:6px;letter-spacing:-.01em}
+.ans .note{margin-top:8px;font-size:13px;color:var(--amber)}
+.play{display:flex;gap:8px;margin-top:14px}
+.play button{flex:1;background:#fff;border-radius:12px;padding:11px;text-align:center;font-size:15px;font-weight:700}
+.patline{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13.5px;color:var(--ink2)}
+.patline b{font-family:var(--jp);color:var(--ink)}
+.words{margin:12px 2px 0;border-top:1px solid var(--line);padding-top:8px}
+.words h4{margin:0 0 4px;font-size:13px;color:var(--ink3);font-weight:600}
+.w{display:grid;grid-template-columns:minmax(86px,auto) 1fr auto;gap:10px;padding:4px 0;font-size:14.5px;align-items:baseline}
+.w .j{font-family:var(--jp);font-weight:700}
+.w .r{color:var(--ink2)}
+.w .m{font-weight:600;text-align:right}
+.star{display:block;margin:12px auto 0;font-size:14.5px;font-weight:700;color:var(--ink2);padding:6px 12px;border-radius:99px;background:var(--card)}
+.star.on{background:#fff3d6;color:#8a5600}
+.grade{margin-top:auto;padding-top:14px}
+.grade p{margin:0 0 8px;text-align:center;font-size:14px;color:var(--ink2)}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gr.two{grid-template-columns:1fr 1fr}
+.gr button{border-radius:16px;padding:13px 4px;text-align:center;font-weight:800;font-size:16px}
+.gr small{display:block;font-weight:600;font-size:12.5px;margin-top:2px;opacity:.85}
+.gr .r{background:var(--red-bg);color:var(--red)}
+.gr .a{background:var(--amber-bg);color:var(--amber)}
+.gr .g{background:var(--green-bg);color:var(--green)}
+
+/* 오늘 끝 */
+.fin{text-align:center;padding-top:22px}
+.check{width:68px;height:68px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center;margin:0 auto 14px;font-size:32px;font-weight:800}
+.fin h2{margin:0;font-size:27px;letter-spacing:-.02em}
+.fin>p{margin:6px 0 0;color:var(--ink2)}
+.fin .rep{font-size:14px;color:var(--red)}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:22px 0 14px}
+.res div{border-radius:16px;padding:12px 4px;font-size:13.5px}
+.res b{display:block;font-size:25px;line-height:1.2}
+.res .g{background:var(--green-bg);color:var(--green)}.res .a{background:var(--amber-bg);color:var(--amber)}.res .r{background:var(--red-bg);color:var(--red)}
+.week{background:var(--card);border-radius:20px;padding:14px 16px;text-align:left}
+.week h4{margin:0 0 10px;font-size:14.5px;display:flex;justify-content:space-between}
+.week h4 span{color:#a14d00}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12.5px;color:var(--ink3)}
+.days i{display:grid;place-items:center;width:32px;height:32px;margin:4px auto 0;border-radius:50%;background:#fff;font-style:normal;font-weight:700}
+.days i.ok{background:var(--ink);color:#fff}
+.days i.now{background:var(--green);color:#fff}
+.next{margin-top:12px;border:1px solid var(--line);border-radius:20px;padding:14px 16px;text-align:left;font-size:14.5px;color:var(--ink2)}
+.next b{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}
+.added{margin-top:12px;background:#fff8e8;border-radius:16px;padding:12px 14px;text-align:left;font-size:14px;color:#7a4b00}
+.miss{margin-top:14px;text-align:left}
+.miss h4{margin:0 0 6px;font-size:13.5px;color:var(--ink2)}
+.miss div{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--red-bg);border-radius:12px;font-size:14px;margin-bottom:6px}
+.miss div span:last-child{font-family:var(--jp);color:var(--ink2);text-align:right}
+.fin .btns{margin-top:18px}
+
+/* 목록 공통 */
+.item{display:block;padding:12px 14px;background:var(--card);border-radius:16px;margin-bottom:8px;width:100%;text-align:left;position:relative}
+.item .k{display:block;font-weight:700;font-size:15px;word-break:keep-all;padding-right:74px}
+.item .jj{display:block;font-family:var(--jp);font-size:14.5px;margin-top:2px}
+.item .pp{display:block;font-size:14.5px}
+.item .st{position:absolute;top:11px;right:12px;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;white-space:nowrap;background:#fff;color:var(--ink3)}
+.st.due{background:var(--blue-bg);color:var(--blue)}
+.st.ok{background:var(--green-bg);color:var(--green)}
+.st.wait{color:var(--ink2)}
+.st .hs{color:var(--star);margin-right:3px}
+.ghead{margin:22px 2px 8px}
+.ghead:first-of-type{margin-top:8px}
+.ghead .gj{font-family:var(--jp);font-size:17px;font-weight:800}
+.ghead .gp{font-size:14px;color:var(--ink2);font-weight:600}
+.ghead .gk{font-size:14.5px;font-weight:700;margin-top:2px}
+.ghead .gk span{color:var(--ink3);font-weight:500;font-size:13px;margin-left:6px}
+.lead{margin:0 2px 8px;color:var(--ink2);font-size:14px;line-height:1.55;word-break:keep-all}
+.x2{position:absolute;right:8px;bottom:8px;font-size:13px;font-weight:700;color:var(--ink2);background:#fff;border-radius:99px;padding:4px 10px}
+
+/* 30일 */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stats div{background:var(--card);border-radius:16px;padding:12px 14px}
+.stats b{display:block;font-size:24px;letter-spacing:-.02em}
+.stats span{color:var(--ink2);font-size:13px}
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cal button{background:var(--card);border-radius:14px;padding:8px 4px 7px;text-align:center;line-height:1.2;position:relative;border:2px solid transparent}
+.cal .dn{font-size:17px;font-weight:800}
+.cal .dd{font-size:11px;color:var(--ink3)}
+.cal .dl{font-size:11px;font-weight:700;color:var(--ink2);margin-top:3px}
+.cal .rv .dl{color:var(--violet)}
+.cal .fn .dl{color:var(--green)}
+.cal .done{background:var(--ink)}
+.cal .done .dn,.cal .done .dl{color:#fff}.cal .done .dd{color:#aab}
+.cal .today{border-color:var(--ink)}
+.cal .skip{opacity:.5}
+.cal .done::after{content:"✓";position:absolute;top:3px;right:6px;font-size:11px;color:#7ee2a8;font-weight:800}
+.legend{margin:8px 2px 0;font-size:12.5px;color:var(--ink3);line-height:1.6}
+.set{background:var(--card);border-radius:16px;padding:14px;font-size:14.5px;color:var(--ink2);line-height:1.6}
+.set b{color:var(--ink)}
+.danger{color:var(--red);font-weight:700;padding:14px 2px;display:block}
+.back{font-size:15px;color:var(--ink2);font-weight:600;padding:4px 0;margin-bottom:6px;align-self:flex-start}
+.empty{background:var(--card);border-radius:18px;padding:22px 16px;text-align:center;color:var(--ink2);font-size:14.5px;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:9px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script src="phrases.js"></script>
+<script src="srs.js"></script>
+<script>
+/* ---------- 저장 ---------- */
+const KEY = "jp81.v1";
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || SRS.blank(); } catch (e) { S = SRS.blank(); }
+for (const [k, v] of Object.entries(SRS.blank())) if (S[k] === undefined) S[k] = v;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const BY = new Map(PHRASES.map(p => [p.id, p]));
+const ORDERED = [...PHRASES].sort((a, b) => a.ord - b.ord);
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $app = document.getElementById("app");
+const FAKE = new URLSearchParams(location.search).get("today");   // 시험용: ?today=2026-12-20
+const day = () => FAKE || SRS.today();
+const wd = d => { const [y, m, dd] = d.split("-").map(Number); return WD[new Date(y, m - 1, dd).getDay()]; };
+const dateLabel = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${wd(d)}요일`;
+const short = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+const dayIds = k => ORDERED.filter(p => p.day === k).map(p => p.id);
+const dateOf = k => SRS.addDays(SRS.startOf(S, PLAN, day()), k - 1);
+function toast(t) { const e = document.getElementById("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1700); }
+const seg = s => s.map(([t, k]) => k === 1 ? `<b class="f">${esc(t)}</b>` : k === 0 ? `<span class="s">${esc(t)}</span>` : esc(t)).join("");
+const jaHTML = p => p.jaSeg ? seg(p.jaSeg) : esc(p.ja);
+const prHTML = p => p.prSeg ? seg(p.prSeg) : esc(p.pron);
+const patTitle = i => `${PATTERNS[i].ja} (${PATTERNS[i].pron}): ${PATTERNS[i].ko}`;
+function phaseOf(n) {
+  if (n < 1) return "start";
+  if (n <= PLAN.newDays) return "new";
+  if (n <= PLAN.length) return "review";
+  return "after";
+}
+
+/* ---------- 화면 상태 ---------- */
+let view = "home";            // home | plan | day | hard | list | study | done
+let run = null;               // 공부 중인 묶음
+let openDay = 1;              // 30일 계획에서 연 날
+
+/* ---------- 목소리: 남자 목소리 먼저 ---------- */
+const OTOYA = "아이폰 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 일본어에서 <b>Otoya</b>를 받은 뒤 앱을 다시 열어 주세요.";
+let voice = null, voiceMale = false, voiceBest = false, ready = false;
+function pickVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
+  /* 좋은 순서: Hattori, Otoya(받아야 함) > 아이폰 기본 남자 목소리 Reed, Eddy, Rocko, Grandpa */
+  const ORDER = ["Hattori", "Otoya", "Ichiro", "Keita", "Reed", "Eddy", "Rocko", "Grandpa"];
+  const rank = v => { const i = ORDER.findIndex(n => v.name.includes(n)); return i < 0 ? 99 : i; };
+  const male = vs.filter(v => rank(v) < 99).sort((x, y) => rank(x) - rank(y) || (y.localService - x.localService));
+  voice = male[0] || vs[0] || null; voiceMale = !!male[0]; voiceBest = !!male[0] && rank(male[0]) < 4;
+  if (ready && (view === "home" || view === "plan")) render();
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, slow) {
+  if (!("speechSynthesis" in window)) { toast("이 기기는 소리 내어 읽기를 못 해요"); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/Wi-Fi/g, "ワイファイ"));
+  u.lang = "ja-JP"; if (voice) u.voice = voice; u.rate = slow ? 0.6 : 0.9;
+  speechSynthesis.speak(u);
+}
+
+function render() {
+  window.scrollTo(0, 0);
+  ({ home: Home, plan: Plan, day: Day, hard: Hard, list: List, study: Study, done: Done })[view]();
+}
+function tabbar() {
+  const nh = SRS.hardIds(S, PHRASES).length;
+  const t = (v, icon, label, badge) => `<button class="${view === v || (v === "plan" && view === "day") ? "on" : ""}" data-tab="${v}"><b>${icon}</b>${label}${badge ? `<sup>${badge}</sup>` : ""}</button>`;
+  return `<nav class="tabbar">${t("home", "●", "오늘")}${t("plan", "▦", "30일")}${t("hard", "★", "어려운 문장", nh)}${t("list", "☰", "전체 문장")}</nav>`;
+}
+
+/* ---------- ① 오늘 ---------- */
+function Home() {
+  const d = day(), q = SRS.todayQueue(S, PHRASES, PLAN, d), n = q.n, ph = phaseOf(n);
+  const total = q.review.length + q.fresh.length, doneToday = todayIds().length;
+  const st = SRS.streak(S.days, d), learned = Object.values(S.cards).filter(SRS.learned).length;
+  const seen = Object.keys(S.cards).length, today = S.days[d] || {}, nh = SRS.hardIds(S, PHRASES).length;
+  const vnote = ("speechSynthesis" in window) && !voiceMale ? `<div class="voice"><b>남자 목소리가 아직 없어요.</b> ${OTOYA} 무료예요.</div>` : "";
+  let head, big, pats = "";
+  if (ph === "start") {
+    const ids = dayIds(1);
+    head = `<h1>내일부터 1일차</h1><p class="phase">${dateLabel(PLAN.start)}에 시작해서 30일 안에 ${PHRASES.length}문장을 외워요.</p>`;
+    big = `<p><b style="color:var(--ink)">1일차 문장 ${ids.length}개</b></p><ol>${ids.map(id => `<li>${esc(BY.get(id).ko)}</li>`).join("")}</ol>
+      <button class="btn dark" data-go="preview">1일차 미리 보기 · 기록은 안 남아요</button>`;
+  } else {
+    const lateNew = q.fresh.filter(id => BY.get(id).day < n).length;
+    const label = { new: `새 문장 + 복습 · 하루 ${PLAN.maxPerDay}문장까지`, review: `새 문장 없이 복습 · 오래 못 본 문장부터 하루 ${PLAN.maxPerDay}문장`, after: "30일 계획 끝! 이제 복습만 해요" }[ph];
+    head = `<h1>${n <= PLAN.length ? `${n}일차<small>/ 30일</small>` : "30일 끝"}</h1><p class="phase">${label}</p>`;
+    if (total) {
+      const chip = (lab, k, extra) => `<span>${lab}<b>${k}개</b>${extra || ""}</span>`;
+      big = `<div class="n">${total}<small>개</small></div>
+        <div class="split">${q.fresh.length ? chip("새 문장", q.fresh.length, lateNew ? `<em>밀린 ${lateNew}개 포함</em>` : "") : ""}${q.review.length ? chip("복습", q.review.length) : ""}</div>
+        <button class="btn dark" data-go="study">${doneToday ? `이어서 하기 · ${total}개 남음` : "시작하기 · 순서는 매번 섞여요"}</button>`;
+      const pi = [...new Set(q.fresh.map(id => BY.get(id).pat))];
+      if (pi.length) pats = `<div class="pats"><h4>오늘 나오는 새 문장 모양</h4>${pi.map(i => i === null
+        ? `<div class="patchip"><span class="pj">통째로 외우기</span> <span class="pk">· 패턴 없이 한 문장</span></div>`
+        : `<div class="patchip"><span class="pj">${esc(PATTERNS[i].ja)}</span> <span class="pk">(${esc(PATTERNS[i].pron)}): ${esc(PATTERNS[i].ko)}</span></div>`).join("")}</div>`;
+    } else {
+      const tm = SRS.tomorrow(S, PHRASES, PLAN, d), tn = tm.review + tm.fresh;
+      const missed = (today.missed || []).length, studied = todayIds().length;
+      big = `<div class="doneh"><i>✓</i>${today.done ? "오늘 할 일 끝!" : "오늘은 할 문장이 없어요"}</div>
+        <p>내일 할 것: ${tn}개${tm.fresh ? ` (새 문장 ${tm.fresh}개)` : ""}</p>
+        ${missed ? `<button class="btn dark" data-go="missed">오늘 몰랐던 것 다시 보기 · ${missed}개</button>` : ""}
+        ${studied ? `<button class="btn ghost" data-go="todayAll">오늘 본 문장 전부 한 번 더 · ${studied}개</button>` : ""}`;
+    }
+  }
+  $app.innerHTML = `<div class="screen">
+    <div class="headrow"><span class="small">${dateLabel(d)}</span>${st ? `<span class="streak">연속 ${st}일째</span>` : ""}</div>
+    ${head}
+    <div class="big">${big}</div>
+    ${pats}
+    ${nh ? `<button class="hardlink" data-tab="hard"><span>★ 어려운 문장 ${nh}개</span><span>연습하기 ›</span></button>` : ""}
+    ${vnote}
+    <div class="total"><span>외운 문장</span><b>${learned} / ${PHRASES.length}개</b></div>
+    <div class="bar"><i style="width:${learned / PHRASES.length * 100}%"></i></div>
+    <p class="seen">한 번이라도 본 문장 ${seen}개 · 알았어요를 2번 이어서 누르면 '외운 문장'</p>
+  </div>${tabbar()}`;
+}
+const todayIds = () => ORDERED.filter(p => S.cards[p.id] && S.cards[p.id].last === day()).map(p => p.id);
+
+/* ---------- ②③ 공부 ---------- */
+function startRun(mode, items, opts = {}) {
+  if (!items.length) return;
+  run = { mode, items, i: 0, shown: false, hint: false, intro: false, counts: { good: 0, hard: 0, again: 0 }, repeats: 0, tries: {}, back: opts.back || view, title: opts.title || "" };
+  if (mode === "study") run.items.forEach(it => { if (it.kind === "new") it.isNew = true; });
+  checkIntro(); view = "study"; render();
+}
+function checkIntro() {
+  const it = run.items[run.i]; if (!it) return;
+  const p = BY.get(it.id);
+  run.intro = run.mode === "study" && it.kind === "new" && p.pat !== null && !S.seenPat[p.pat];
+}
+function startStudy() {
+  const q = SRS.todayQueue(S, PHRASES, PLAN, day());
+  /* 새 문장 따로, 복습 따로가 아니라 한데 넣고 매번 새로 섞는다 */
+  startRun("study", SRS.shuffle([...q.fresh.map(id => ({ id, kind: "new" })), ...q.review.map(id => ({ id, kind: "rev" }))]), { back: "home" });
+}
+const practice = (ids, title, back) => startRun("practice", SRS.shuffle(ids).map(id => ({ id, kind: "prac" })), { title, back });
+
+function Study() {
+  const it = run.items[run.i], p = BY.get(it.id), total = run.items.length;
+  const kindTag = { new: `<span class="tag new">새 문장</span>`, rev: `<span class="tag rev">복습</span>`, again: `<span class="tag again">한 번 더</span>`,
+    prac: `<span class="tag prac">${esc(run.title || "연습")}</span>`, hardp: `<span class="tag hardp">★ 어려운 문장</span>` }[it.kind];
+  const patTag = p.pat === null ? `<span class="tag">통째로</span>` : `<span class="tag">패턴 ${p.pat + 1}</span>`;
+  const top = `<div class="top"><button class="x" data-go="quit" aria-label="닫기">×</button><div class="bar"><i style="width:${run.i / total * 100}%"></i></div><span class="cnt">${run.i + 1} / ${total}</span></div>
+    <div>${kindTag}${patTag}</div>`;
+  if (run.intro) {
+    const P = PATTERNS[p.pat], cnt = PHRASES.filter(x => x.pat === p.pat).length;
+    $app.innerHTML = `<div class="screen">${top}
+      <div class="intro"><div class="lab">새 패턴</div>
+        <div class="pj">${esc(P.ja)}</div><div class="pp">${esc(P.pron)}</div>
+        <div class="pk">${esc(P.ko)}</div><div class="pw">${esc(P.when)}</div>
+        <div class="pn">이 모양으로 된 문장 ${cnt}개를 며칠에 걸쳐 외워요</div></div>
+      <button class="btn dark" data-go="introOk">알겠어요, 문장 보기</button>
+    </div>`;
+    return;
+  }
+  if (!run.shown) {
+    $app.innerHTML = `<div class="screen">${top}
+      <p class="q">${esc(p.ko)}</p>
+      <p class="say">일본어로 소리 내서 말해 보세요.</p>
+      <div class="blank">${run.hint ? `첫 단어<b>${esc(p.words[0][1])} …</b>` : "머릿속으로 떠올리거나<br>소리 내서 말한 다음<br>정답을 확인해요"}</div>
+      ${run.hint ? "" : `<button class="hint" data-go="hint">힌트: 첫 단어 보기</button>`}
+      <button class="btn dark" data-go="show">정답 보기</button>
+    </div>`;
+    return;
+  }
+  const c = S.cards[p.id], isHard = !!S.hard[p.id];
+  const bottom = run.mode === "study"
+    ? `<div class="grade"><p>얼마나 기억났어요?</p><div class="gr">
+        <button class="r" data-grade="again">몰랐어요<small>조금 뒤 한 번 더</small></button>
+        <button class="a" data-grade="hard">헷갈렸어요<small>조금 뒤 한 번 더</small></button>
+        <button class="g" data-grade="good">알았어요<small>${it.kind === "again" ? "통과" : "다음 문장"}</small></button></div></div>`
+    : run.mode === "hard"
+    ? `<div class="grade"><div class="gr two">
+        <button class="a" data-hardres="keep">아직 어려워요<small>계속 모아 둬요</small></button>
+        <button class="g" data-hardres="done">이제 외웠어요<small>어려운 문장에서 빼요</small></button></div></div>`
+    : `<div class="grade"><button class="btn dark" data-go="next">${run.i + 1 < total ? "다음" : "끝"}</button></div>`;
+  $app.innerHTML = `<div class="screen">${top}
+    <div class="ans">
+      <div class="ko">${esc(p.ko)}</div>
+      <div class="ja">${jaHTML(p)}</div>
+      <div class="pr">${prHTML(p)}</div>
+      ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
+      <div class="play"><button data-say="0">▶ 듣기</button><button data-say="1">천천히 듣기</button></div>
+    </div>
+    ${p.pat !== null ? `<div class="patline">패턴 ${p.pat + 1} · <b>${esc(PATTERNS[p.pat].ja)}</b> (${esc(PATTERNS[p.pat].pron)}): ${esc(PATTERNS[p.pat].ko)}</div>` : ""}
+    <div class="words"><h4>한 단어씩</h4>${p.words.map(w => `<div class="w"><span class="j">${esc(w[0])}</span><span class="r">${esc(w[1])}</span><span class="m">${esc(w[2])}</span></div>`).join("")}</div>
+    ${run.mode === "hard" ? "" : `<button class="star${isHard ? " on" : ""}" data-go="star">${isHard ? "★ 어려운 문장에 들어 있어요" : "☆ 어려운 문장에 넣기"}</button>`}
+    ${bottom}
+  </div>`;
+}
+function advance() {
+  run.i++; run.shown = false; run.hint = false;
+  if (run.i >= run.items.length) {
+    if (run.mode === "study") view = "done";
+    else { view = run.back; toast(run.mode === "hard" ? "어려운 문장 연습 끝!" : "한 번 더 보기 끝!"); }
+  } else checkIntro();
+  render();
+}
+
+/* ---------- ④ 오늘 끝 ---------- */
+function Done() {
+  const d = day(), c = run.counts, tm = SRS.tomorrow(S, PHRASES, PLAN, d), st = SRS.streak(S.days, d);
+  const today = S.days[d] || {}, missed = (today.missed || []).map(id => BY.get(id)), added = today.added || [];
+  const first = Object.keys(S.days).filter(k => S.days[k].done).sort()[0] || d;
+  const week = [...Array(7)].map((_, i) => SRS.addDays(d, i - 6)).map(x => {
+    const ok = S.days[x] && S.days[x].done;
+    return `<div>${wd(x)}<i class="${x === d && ok ? "now" : ok ? "ok" : ""}">${ok ? "✓" : x < d && x > first ? "–" : ""}</i></div>`;
+  }).join("");
+  const tn = tm.review + tm.fresh;
+  $app.innerHTML = `<div class="screen fin">
+    <div class="check">✓</div>
+    <h2>오늘 ${todayIds().length}문장 끝!</h2>
+    <p>${tm.n <= PLAN.length ? `내일은 ${tm.n}일차예요.` : "내일도 복습할 문장이 나오면 알려 드려요."}</p>
+    ${run.repeats ? `<p class="rep">틀린 문장을 ${run.repeats}번 더 반복했어요</p>` : ""}
+    <div class="res"><div class="g"><b>${c.good}</b>알았어요</div><div class="a"><b>${c.hard}</b>헷갈렸어요</div><div class="r"><b>${c.again}</b>몰랐어요</div></div>
+    <div class="week"><h4>최근 7일 <span>${st ? `연속 ${st}일째` : ""}</span></h4><div class="days">${week}</div></div>
+    <div class="next"><b>내일 할 것: ${tn}개</b>${[tm.fresh && `새 문장 ${tm.fresh}개`, tm.review && `복습 ${tm.review}개`].filter(Boolean).join(" · ") || "없어요"}</div>
+    ${added.length ? `<div class="added">★ 몰랐어요를 2번 누른 문장 ${added.length}개를 '어려운 문장'에 모아 두었어요.</div>` : ""}
+    ${missed.length ? `<div class="miss"><h4>오늘 몰랐던 문장</h4>${missed.map(p => `<div><span>${esc(p.ko)}</span><span>${esc(p.ja)}</span></div>`).join("")}</div>` : ""}
+    <div class="btns">
+      ${missed.length ? `<button class="btn dark" data-go="missed">몰랐던 것만 한 번 더</button>` : ""}
+      <button class="btn ghost" data-go="home">처음 화면으로</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 30일 계획 ---------- */
+function dayLabel(k) {
+  const ph = phaseOf(k);
+  const f = dayIds(k).length;
+  return ph === "new" ? (k === 1 ? `새 ${f}` : `새${f}+복${PLAN.maxPerDay - f}`) : `복습 ${PLAN.maxPerDay}`;
+}
+function newSizeText() {
+  const sizes = [...Array(PLAN.newDays)].map((_, i) => dayIds(i + 1).length), lo = Math.min(...sizes), hi = Math.max(...sizes);
+  return lo === hi ? `새 문장 ${lo}개씩` : `새 문장 ${lo}~${hi}개씩`;
+}
+function Plan() {
+  const d = day(), n = SRS.dayNo(S, PLAN, d), st = SRS.streak(S.days, d);
+  const studied = Object.values(S.days).filter(x => x.done).length;
+  const seen = Object.keys(S.cards).length, learned = Object.values(S.cards).filter(SRS.learned).length;
+  const cells = [...Array(PLAN.length)].map((_, i) => {
+    const k = i + 1, date = dateOf(k), done = S.days[date] && S.days[date].done, ph = phaseOf(k);
+    const cls = [ph === "review" ? "rv" : "", done ? "done" : "", k === n ? "today" : "", !done && k < n ? "skip" : ""].join(" ");
+    return `<button class="${cls}" data-day="${k}"><div class="dn">${k}</div><div class="dd">${short(date)}</div><div class="dl">${dayLabel(k)}</div></button>`;
+  }).join("");
+  const vtext = !("speechSynthesis" in window) ? "이 기기는 소리 내어 읽기를 못 해요."
+    : voiceBest ? `<b>${esc(voice.name)}</b> (남자 목소리)로 읽어요.`
+    : voiceMale ? `<b>${esc(voice.name)}</b> (남자 목소리)로 읽어요. 더 자연스러운 목소리를 원하면 ${OTOYA}`
+    : `지금은 <b>${voice ? esc(voice.name) : "기본"}</b> 목소리로 읽어요. 남자 목소리로 바꾸려면 ${OTOYA}`;
+  $app.innerHTML = `<div class="screen">
+    <h1>30일 계획</h1>
+    <p class="phase">${short(dateOf(1))}부터 ${short(dateOf(PLAN.length))}까지 · ${PHRASES.length}문장</p>
+    <div class="stats">
+      <div><b>${learned}개</b><span>외운 문장</span></div>
+      <div><b>${seen}개</b><span>본 문장 (${PHRASES.length}개 중)</span></div>
+      <div><b>${st}일</b><span>연속으로 했어요</span></div>
+      <div><b>${studied}일</b><span>공부한 날</span></div>
+    </div>
+    <div class="sec">날짜를 누르면 그날 문장을 볼 수 있어요</div>
+    <div class="cal">${cells}</div>
+    <p class="legend">하루에 보는 문장은 복습까지 합쳐 ${PLAN.maxPerDay}개까지예요. 순서는 매번 섞여요.<br>1~${PLAN.newDays}일차: ${newSizeText()} + 남는 자리는 복습<br>${PLAN.newDays + 1}~${PLAN.length}일차: 새 문장 없이 오래 못 본 문장부터 복습<br>틀린 문장은 같은 날 조금 뒤에 한 번 더 나와요<br>못 한 날의 새 문장은 다음에 열 때 하루 ${PLAN.freshCap}개까지 따라잡아요</p>
+    <div class="sec">목소리</div>
+    <div class="set">${vtext}</div>
+    <div class="sec">기록 저장</div>
+    <div class="set">기록은 이 휴대폰에만 저장돼요. 사파리 방문 기록을 지우면 기록도 지워질 수 있어요.</div>
+    <button class="danger" data-go="reset">처음부터 다시 하기</button>
+  </div>${tabbar()}`;
+}
+function itemHTML(p, extra) {
+  return `<button class="item" data-say-id="${p.id}"><span class="k">${esc(p.ko)}</span>${status(p)}<span class="jj">${jaHTML(p)}</span><span class="pp">${prHTML(p)}</span>${extra || ""}</button>`;
+}
+function Day() {
+  const k = openDay, date = dateOf(k), ph = phaseOf(k);
+  let ids = [], desc = "";
+  if (ph === "new") { ids = dayIds(k); desc = `새 문장 ${ids.length}개를 배우는 날이에요. 남는 자리 ${PLAN.maxPerDay - ids.length}개는 전에 배운 문장 복습으로 채워서, 하루 ${PLAN.maxPerDay}문장을 섞어서 봐요.`; }
+  else desc = `새 문장 없이 복습만 하는 날이에요. 오래 못 본 문장과 어려운 문장부터 하루 ${PLAN.maxPerDay}문장을 섞어서 봐요.`;
+  const pats = [...new Set(ids.map(id => BY.get(id).pat))];
+  $app.innerHTML = `<div class="screen">
+    <button class="back" data-tab="plan">‹ 30일 계획</button>
+    <h1>${k}일차</h1>
+    <p class="phase">${dateLabel(date)}</p>
+    <p class="lead">${desc}</p>
+    ${ph === "new" ? `<div class="pats">${pats.map(i => i === null ? `<div class="patchip"><span class="pj">통째로 외우기</span> <span class="pk">· 패턴 없이 한 문장</span></div>`
+      : `<div class="patchip"><span class="pj">${esc(PATTERNS[i].ja)}</span> <span class="pk">(${esc(PATTERNS[i].pron)}): ${esc(PATTERNS[i].ko)}</span></div>`).join("")}</div>` : ""}
+    ${ids.length ? `<div class="sec">문장 ${ids.length}개 · 누르면 소리가 나와요</div>${ids.map(id => itemHTML(BY.get(id))).join("")}
+      <button class="btn dark" style="margin-top:8px" data-go="dayPractice">이날 문장 연습하기 · ${ids.length}개</button>
+      <p class="small" style="text-align:center;margin:8px 0 0">연습은 복습 날짜를 바꾸지 않아요</p>` : ""}
+  </div>${tabbar()}`;
+}
+
+/* ---------- 어려운 문장 ---------- */
+function Hard() {
+  const ids = SRS.hardIds(S, ORDERED);
+  $app.innerHTML = `<div class="screen">
+    <h1>어려운 문장 ${ids.length}개</h1>
+    <p class="lead">'몰랐어요'를 2번 누른 문장이 저절로 모여요. 정답 화면의 ☆ 버튼으로 직접 넣을 수도 있어요. 다 외웠으면 '빼기'를 누르세요.</p>
+    ${ids.length ? `<button class="btn dark" style="margin:6px 0 14px" data-go="hardPractice">어려운 문장만 연습하기 · ${ids.length}개</button>
+      ${ids.map(id => itemHTML(BY.get(id), `<span class="x2" data-unhard="${id}">빼기</span>`)).join("")}`
+      : `<div class="empty">아직 없어요.<br>공부하다가 잘 안 외워지는 문장이 여기에 모여요.</div>`}
+  </div>${tabbar()}`;
+}
+
+/* ---------- 전체 문장 (패턴별) ---------- */
+function status(p) {
+  const c = S.cards[p.id], d = day(), star = S.hard[p.id] ? `<span class="hs">★</span>` : "";
+  if (!c) return `<span class="st">${star}${p.day}일차</span>`;
+  if (c.due <= d) return `<span class="st due">${star}오늘</span>`;
+  if (SRS.learned(c)) return `<span class="st ok">${star}외웠어요</span>`;
+  return `<span class="st wait">${star}${SRS.diffDays(d, c.due)}일 뒤</span>`;
+}
+function List() {
+  const groups = [...PATTERNS.map((P, i) => ({ P, i, items: ORDERED.filter(p => p.pat === i) })), { P: null, i: null, items: ORDERED.filter(p => p.pat === null) }];
+  $app.innerHTML = `<div class="screen">
+    <h1>전체 문장 ${PHRASES.length}개</h1>
+    <p class="lead">패턴 ${PATTERNS.length}개와 통째로 외우는 문장으로 묶었어요. <b>검은 굵은 글씨</b>는 늘 똑같은 패턴, <span class="s">파란 글씨</span>는 바꿔 끼우는 부분이에요. 누르면 소리가 나와요.</p>
+    ${groups.map(g => `<div class="ghead">${g.P ? `<div class="gj">${g.i + 1}. ${esc(g.P.ja)}</div><div class="gp">${esc(g.P.pron)}</div><div class="gk">${esc(g.P.ko)}<span>${g.items.length}문장</span></div>`
+      : `<div class="gj">통째로 외우기</div><div class="gk">패턴 없이 한 문장씩<span>${g.items.length}문장</span></div>`}</div>${g.items.map(p => itemHTML(p)).join("")}`).join("")}
+  </div>${tabbar()}`;
+}
+
+/* ---------- 누르기 ---------- */
+$app.addEventListener("click", e => {
+  const un = e.target.closest("[data-unhard]");
+  if (un) { SRS.setHard(S, +un.dataset.unhard, false); save(); toast("어려운 문장에서 뺐어요"); render(); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) { view = b.dataset.tab; render(); return; }
+  if (b.dataset.day) { openDay = +b.dataset.day; view = "day"; render(); return; }
+  if (b.dataset.say != null) { speak(BY.get(run.items[run.i].id).ja, b.dataset.say === "1"); return; }
+  if (b.dataset.sayId) { speak(BY.get(+b.dataset.sayId).ja); return; }
+  if (b.dataset.grade) {
+    const it = run.items[run.i], g = b.dataset.grade;
+    if (it.kind !== "again") {           // 처음 볼 때만 복습 날짜에 반영
+      SRS.begin(S, PLAN, day());
+      SRS.record(S, it.id, g, day(), !!it.isNew && !S.cards[it.id]); save();
+      run.counts[g]++;
+    } else run.repeats++;
+    if (g !== "good" && (run.tries[it.id] = (run.tries[it.id] || 0) + 1) <= 3)
+      run.items = SRS.requeue(run.items, run.i, { id: it.id, kind: "again" });
+    advance(); return;
+  }
+  if (b.dataset.hardres) {
+    if (b.dataset.hardres === "done") { SRS.setHard(S, run.items[run.i].id, false); save(); }
+    advance(); return;
+  }
+  const go = b.dataset.go;
+  if (go === "study") startStudy();
+  else if (go === "preview") practice(dayIds(1), "1일차 미리 보기", "home");
+  else if (go === "missed") practice((S.days[day()] || {}).missed || [], "한 번 더", view === "done" ? "home" : view);
+  else if (go === "todayAll") practice(todayIds(), "오늘 본 문장", "home");
+  else if (go === "dayPractice") practice(dayIds(openDay), `${openDay}일차 연습`, "day");
+  else if (go === "hardPractice") startRun("hard", SRS.shuffle(SRS.hardIds(S, ORDERED)).map(id => ({ id, kind: "hardp" })), { back: "hard" });
+  else if (go === "introOk") { S.seenPat[BY.get(run.items[run.i].id).pat] = true; save(); run.intro = false; render(); }
+  else if (go === "hint") { run.hint = true; render(); }
+  else if (go === "show") { run.shown = true; render(); speak(BY.get(run.items[run.i].id).ja); }
+  else if (go === "star") { const id = run.items[run.i].id; SRS.setHard(S, id, !S.hard[id]); save(); toast(S.hard[id] ? "어려운 문장에 넣었어요" : "어려운 문장에서 뺐어요"); render(); }
+  else if (go === "next") advance();
+  else if (go === "quit") { if ("speechSynthesis" in window) speechSynthesis.cancel(); view = run.mode === "study" ? "home" : run.back; render(); }
+  else if (go === "home") { view = "home"; render(); }
+  else if (go === "reset") {
+    if (confirm("기록을 모두 지우고 처음부터 할까요? 되돌릴 수 없어요.")) { S = SRS.blank(); save(); view = "home"; render(); toast("처음부터 시작해요"); }
+  }
+});
+/* 앱을 다시 열었을 때 날짜가 바뀌었으면 첫 화면을 새로 그린다 */
+let lastDay = day();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && day() !== lastDay) { lastDay = day(); if (view !== "study") { view = "home"; render(); } }
+});
+ready = true;
+render();
+</script>
+</body>
+</html>

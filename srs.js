@@ -1,0 +1,100 @@
+/* 언제 다시 보여 줄지 정하는 규칙과 30일 계획. 화면(index.html)과 시험(tests/test_srs.js)이 같이 쓴다. */
+const SRS = (() => {
+  const LADDER = [3, 7, 14, 30];   // 알았어요를 누를 때마다 점점 멀어지는 날 수
+  const AGAIN = 1, HARD = 2;        // 몰랐어요 = 내일, 헷갈렸어요 = 2일 뒤
+  const HARD_AFTER = 2;             // 몰랐어요를 이만큼 누르면 어려운 문장에 저절로 넣는다
+
+  const pad = n => String(n).padStart(2, "0");
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+  const today = () => ymd(new Date());
+  const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+
+  const blank = () => ({ v: 2, start: null, cards: {}, days: {}, hard: {}, seenPat: {} });
+
+  /* 계획 시작일: 처음 공부한 날로 고정. 아직이면 계획 시작일과 오늘 중 늦은 날 */
+  const startOf = (s, plan, day) => s.start || (day > plan.start ? day : plan.start);
+  const dayNo = (s, plan, day) => diffDays(startOf(s, plan, day), day) + 1;
+  function begin(s, plan, day) { if (!s.start) s.start = startOf(s, plan, day); }
+
+  function grade(card, g, day) {
+    const c = card ? { ...card } : { step: 0, due: day, seen: 0, lapses: 0, last: null };
+    if (g === "again") { c.step = 0; c.lapses += 1; c.due = addDays(day, AGAIN); }
+    else if (g === "hard") { c.due = addDays(day, HARD); }
+    else { c.step += 1; c.due = addDays(day, LADDER[Math.min(c.step, LADDER.length) - 1]); }
+    c.seen += 1; c.last = day;
+    return c;
+  }
+
+  const dayOf = (s, day) => (s.days[day] ||= { new: 0, done: 0, again: 0, hard: 0, good: 0, missed: [], added: [] });
+
+  function record(s, id, g, day, isNew) {
+    s.cards[id] = grade(s.cards[id], g, day);
+    const d = dayOf(s, day);
+    d.done += 1; d[g] += 1;
+    if (isNew) d.new += 1;
+    if (g === "again" && !d.missed.includes(id)) d.missed.push(id);
+    if (g === "again" && s.cards[id].lapses >= HARD_AFTER && !s.hard[id]) {
+      s.hard[id] = true;
+      (d.added ||= []).push(id);
+    }
+  }
+
+  function setHard(s, id, on) { if (on) s.hard[id] = true; else delete s.hard[id]; }
+  const hardIds = (s, phrases) => phrases.filter(p => s.hard[p.id]).map(p => p.id);
+
+  /* 오늘 볼 문장 (하루 plan.maxPerDay개까지, 오늘 이미 본 문장 수만큼 줄어듦)
+     - 새 문장: 계획한 날이 된 것 (빠진 날을 따라잡을 때도 하루 plan.freshCap개까지)
+     - 복습: 남은 자리를 날짜가 된 문장부터 채우고, 그래도 남으면 어려운 문장 > 오래 못 본 문장으로 채움 (반복) */
+  function todayQueue(s, phrases, plan, day) {
+    const n = dayNo(s, plan, day), out = { n, fresh: [], review: [] };
+    if (n < 1) return out;
+    const card = p => s.cards[p.id];
+    let room = plan.maxPerDay - phrases.filter(p => card(p) && card(p).last === day).length;
+    if (room <= 0) return out;
+    const newToday = (s.days[day] || {}).new || 0;
+    out.fresh = phrases.filter(p => !card(p) && p.day <= n).sort((a, b) => a.ord - b.ord)
+      .slice(0, Math.max(0, Math.min(plan.freshCap - newToday, room))).map(p => p.id);
+    room -= out.fresh.length;
+    const seen = phrases.filter(p => card(p) && card(p).last !== day);
+    const hard = p => (s.hard[p.id] ? 0 : 1);
+    const due = seen.filter(p => card(p).due <= day)
+      .sort((a, b) => card(a).due.localeCompare(card(b).due) || hard(a) - hard(b) || card(b).lapses - card(a).lapses || a.ord - b.ord);
+    const rest = seen.filter(p => card(p).due > day)
+      .sort((a, b) => hard(a) - hard(b) || card(a).last.localeCompare(card(b).last) || a.ord - b.ord);
+    out.review = [...due, ...rest].slice(0, room).map(p => p.id);
+    return out;
+  }
+
+  function tomorrow(s, phrases, plan, day) {
+    const x = todayQueue(s, phrases, plan, addDays(day, 1));
+    return { n: x.n, fresh: x.fresh.length, review: x.review.length };
+  }
+
+  function streak(days, day) {
+    let d = (days[day] && days[day].done) ? day : addDays(day, -1), n = 0;
+    while (days[d] && days[d].done) { n++; d = addDays(d, -1); }
+    return n;
+  }
+
+  const learned = c => !!c && c.step >= 2;
+
+  /* 매번 새로 섞기 */
+  function shuffle(list) {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  /* 틀린 문장을 같은 날 조금 뒤(gap칸 뒤)에 한 번 더 넣기 */
+  function requeue(list, i, entry, gap = 3) {
+    const a = [...list];
+    a.splice(Math.min(i + 1 + gap, a.length), 0, entry);
+    return a;
+  }
+
+  return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue };
+})();
+if (typeof module !== "undefined") module.exports = SRS;
