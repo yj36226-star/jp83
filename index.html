@@ -60,8 +60,6 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .patchip{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:14px}
 .patchip .pj{font-family:var(--jp);font-weight:800;font-size:15.5px}
 .patchip .pk{color:var(--ink2)}
-.voice{margin-top:12px;background:var(--amber-bg);color:#6b4200;border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.55}
-.voice b{color:#4d2f00}
 .total{margin:20px 2px 8px;display:flex;justify-content:space-between;font-size:14.5px}
 .total+.bar i{background:var(--green)}
 .seen{margin:6px 2px 0;font-size:13px;color:var(--ink3)}
@@ -103,8 +101,6 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .ans .ja b,.ans .pr b{font-weight:800}
 .ans .pr{font-size:20px;font-weight:600;margin-top:6px;letter-spacing:-.01em}
 .ans .note{margin-top:8px;font-size:13px;color:var(--amber)}
-.play{display:flex;gap:8px;margin-top:14px}
-.play button{flex:1;background:#fff;border-radius:12px;padding:11px;text-align:center;font-size:15px;font-weight:700}
 .patline{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13.5px;color:var(--ink2)}
 .patline b{font-family:var(--jp);color:var(--ink)}
 .words{margin:12px 2px 0;border-top:1px solid var(--line);padding-top:8px}
@@ -239,27 +235,6 @@ let view = "home";            // home | plan | day | hard | list | study | done
 let run = null;               // 공부 중인 묶음
 let openDay = 1;              // 30일 계획에서 연 날
 
-/* ---------- 목소리: 남자 목소리 먼저 ---------- */
-const OTOYA = "아이폰 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 일본어에서 <b>Otoya</b>를 받은 뒤 앱을 다시 열어 주세요.";
-let voice = null, voiceMale = false, voiceBest = false, ready = false;
-function pickVoice() {
-  if (!("speechSynthesis" in window)) return;
-  const vs = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
-  /* 좋은 순서: Hattori, Otoya(받아야 함) > 아이폰 기본 남자 목소리 Reed, Eddy, Rocko, Grandpa */
-  const ORDER = ["Hattori", "Otoya", "Ichiro", "Keita", "Reed", "Eddy", "Rocko", "Grandpa"];
-  const rank = v => { const i = ORDER.findIndex(n => v.name.includes(n)); return i < 0 ? 99 : i; };
-  const male = vs.filter(v => rank(v) < 99).sort((x, y) => rank(x) - rank(y) || (y.localService - x.localService));
-  voice = male[0] || vs[0] || null; voiceMale = !!male[0]; voiceBest = !!male[0] && rank(male[0]) < 4;
-  if (ready && (view === "home" || view === "plan")) render();
-}
-if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text, slow) {
-  if (!("speechSynthesis" in window)) { toast("이 기기는 소리 내어 읽기를 못 해요"); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/Wi-Fi/g, "ワイファイ"));
-  u.lang = "ja-JP"; if (voice) u.voice = voice; u.rate = slow ? 0.6 : 0.9;
-  speechSynthesis.speak(u);
-}
 
 function render() {
   window.scrollTo(0, 0);
@@ -277,7 +252,6 @@ function Home() {
   const total = q.review.length + q.fresh.length, doneToday = todayIds().length;
   const st = SRS.streak(S.days, d), learned = Object.values(S.cards).filter(SRS.learned).length;
   const seen = Object.keys(S.cards).length, today = S.days[d] || {}, nh = SRS.hardIds(S, PHRASES).length;
-  const vnote = ("speechSynthesis" in window) && !voiceMale ? `<div class="voice"><b>남자 목소리가 아직 없어요.</b> ${OTOYA} 무료예요.</div>` : "";
   let head, big, pats = "";
   if (ph === "start") {
     const ids = dayIds(1);
@@ -312,7 +286,6 @@ function Home() {
     <div class="big">${big}</div>
     ${pats}
     ${nh ? `<button class="hardlink" data-tab="hard"><span>★ 어려운 문장 ${nh}개</span><span>연습하기 ›</span></button>` : ""}
-    ${vnote}
     <div class="total"><span>외운 문장</span><b>${learned} / ${PHRASES.length}개</b></div>
     <div class="bar"><i style="width:${learned / PHRASES.length * 100}%"></i></div>
     <p class="seen">한 번이라도 본 문장 ${seen}개 · 알았어요를 2번 이어서 누르면 '외운 문장'</p>
@@ -384,7 +357,6 @@ function Study() {
       <div class="ja">${jaHTML(p)}</div>
       <div class="pr">${prHTML(p)}</div>
       ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
-      <div class="play"><button data-say="0">▶ 듣기</button><button data-say="1">천천히 듣기</button></div>
     </div>
     ${p.pat !== null ? `<div class="patline">패턴 ${p.pat + 1} · <b>${esc(PATTERNS[p.pat].ja)}</b> (${esc(PATTERNS[p.pat].pron)}): ${esc(PATTERNS[p.pat].ko)}</div>` : ""}
     <div class="words"><h4>한 단어씩</h4>${p.words.map(w => `<div class="w"><span class="j">${esc(w[0])}</span><span class="r">${esc(w[1])}</span><span class="m">${esc(w[2])}</span></div>`).join("")}</div>
@@ -447,10 +419,6 @@ function Plan() {
     const cls = [ph === "review" ? "rv" : "", done ? "done" : "", k === n ? "today" : "", !done && k < n ? "skip" : ""].join(" ");
     return `<button class="${cls}" data-day="${k}"><div class="dn">${k}</div><div class="dd">${short(date)}</div><div class="dl">${dayLabel(k)}</div></button>`;
   }).join("");
-  const vtext = !("speechSynthesis" in window) ? "이 기기는 소리 내어 읽기를 못 해요."
-    : voiceBest ? `<b>${esc(voice.name)}</b> (남자 목소리)로 읽어요.`
-    : voiceMale ? `<b>${esc(voice.name)}</b> (남자 목소리)로 읽어요. 더 자연스러운 목소리를 원하면 ${OTOYA}`
-    : `지금은 <b>${voice ? esc(voice.name) : "기본"}</b> 목소리로 읽어요. 남자 목소리로 바꾸려면 ${OTOYA}`;
   $app.innerHTML = `<div class="screen">
     <h1>30일 계획</h1>
     <p class="phase">${short(dateOf(1))}부터 ${short(dateOf(PLAN.length))}까지 · ${PHRASES.length}문장</p>
@@ -463,15 +431,13 @@ function Plan() {
     <div class="sec">날짜를 누르면 그날 문장을 볼 수 있어요</div>
     <div class="cal">${cells}</div>
     <p class="legend">하루에 보는 문장은 복습까지 합쳐 ${PLAN.maxPerDay}개까지예요. 순서는 매번 섞여요.<br>1~${PLAN.newDays}일차: ${newSizeText()} + 남는 자리는 복습<br>${PLAN.newDays + 1}~${PLAN.length}일차: 새 문장 없이 오래 못 본 문장부터 복습<br>틀린 문장은 같은 날 조금 뒤에 한 번 더 나와요<br>못 한 날의 새 문장은 다음에 열 때 하루 ${PLAN.freshCap}개까지 따라잡아요</p>
-    <div class="sec">목소리</div>
-    <div class="set">${vtext}</div>
     <div class="sec">기록 저장</div>
     <div class="set">기록은 이 휴대폰에만 저장돼요. 사파리 방문 기록을 지우면 기록도 지워질 수 있어요.</div>
     <button class="danger" data-go="reset">처음부터 다시 하기</button>
   </div>${tabbar()}`;
 }
 function itemHTML(p, extra) {
-  return `<button class="item" data-say-id="${p.id}"><span class="k">${esc(p.ko)}</span>${status(p)}<span class="jj">${jaHTML(p)}</span><span class="pp">${prHTML(p)}</span>${extra || ""}</button>`;
+  return `<div class="item"><span class="k">${esc(p.ko)}</span>${status(p)}<span class="jj">${jaHTML(p)}</span><span class="pp">${prHTML(p)}</span>${extra || ""}</div>`;
 }
 function Day() {
   const k = openDay, date = dateOf(k), ph = phaseOf(k);
@@ -529,8 +495,6 @@ $app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.tab) { view = b.dataset.tab; render(); return; }
   if (b.dataset.day) { openDay = +b.dataset.day; view = "day"; render(); return; }
-  if (b.dataset.say != null) { speak(BY.get(run.items[run.i].id).ja, b.dataset.say === "1"); return; }
-  if (b.dataset.sayId) { speak(BY.get(+b.dataset.sayId).ja); return; }
   if (b.dataset.grade) {
     const it = run.items[run.i], g = b.dataset.grade;
     if (it.kind !== "again") {           // 처음 볼 때만 복습 날짜에 반영
@@ -555,10 +519,10 @@ $app.addEventListener("click", e => {
   else if (go === "hardPractice") startRun("hard", SRS.shuffle(SRS.hardIds(S, ORDERED)).map(id => ({ id, kind: "hardp" })), { back: "hard" });
   else if (go === "introOk") { S.seenPat[BY.get(run.items[run.i].id).pat] = true; save(); run.intro = false; render(); }
   else if (go === "hint") { run.hint = true; render(); }
-  else if (go === "show") { run.shown = true; render(); speak(BY.get(run.items[run.i].id).ja); }
+  else if (go === "show") { run.shown = true; render(); }
   else if (go === "star") { const id = run.items[run.i].id; SRS.setHard(S, id, !S.hard[id]); save(); toast(S.hard[id] ? "어려운 문장에 넣었어요" : "어려운 문장에서 뺐어요"); render(); }
   else if (go === "next") advance();
-  else if (go === "quit") { if ("speechSynthesis" in window) speechSynthesis.cancel(); view = run.mode === "study" ? "home" : run.back; render(); }
+  else if (go === "quit") { view = run.mode === "study" ? "home" : run.back; render(); }
   else if (go === "home") { view = "home"; render(); }
   else if (go === "reset") {
     if (confirm("기록을 모두 지우고 처음부터 할까요? 되돌릴 수 없어요.")) { S = SRS.blank(); save(); view = "home"; render(); toast("처음부터 시작해요"); }
@@ -569,7 +533,6 @@ let lastDay = day();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && day() !== lastDay) { lastDay = day(); if (view !== "study") { view = "home"; render(); } }
 });
-ready = true;
 render();
 </script>
 </body>
