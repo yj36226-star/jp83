@@ -47,6 +47,7 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .big .n{font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1}
 .big .n small{font-size:20px;font-weight:700;margin-left:3px}
 .split{display:flex;gap:8px;margin:12px 0 16px}
+.redo{display:block;margin:10px auto 0;background:none;border:0;color:var(--ink2);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px}
 .big .pbar{height:6px;border-radius:3px;background:#e3e5ea;margin:12px 0 0;overflow:hidden}.big .pbar i{display:block;height:100%;background:var(--ink)}
 .big .left{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--ink2)}
 .split span{flex:1;background:#fff;border-radius:12px;padding:8px 11px;font-size:13.5px;color:var(--ink2)}
@@ -210,8 +211,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="phrases.js?v=12"></script>
-<script src="srs.js?v=12"></script>
+<script src="phrases.js?v=13"></script>
+<script src="srs.js?v=13"></script>
 <script>
 /* ---------- 저장 ---------- */
 const KEY = "jp81.v1";
@@ -303,6 +304,7 @@ function Home() {
     <div class="headrow"><span class="small">${dateLabel(d)}</span>${st ? `<span class="streak">연속 ${st}일째</span>` : ""}</div>
     ${head}
     <div class="big">${big}</div>
+    ${S.days[d] && ph !== "start" ? `<button class="redo" data-go="redoDay">↺ ${n <= PLAN.length ? `${n}일차` : "오늘"} 처음부터 다시 하기</button>` : ""}
     ${pats}
     ${nh ? `<button class="hardlink" data-tab="hard"><span>★ 어려운 문장 ${nh}개</span><span>연습하기 ›</span></button>` : ""}
     <div class="total"><span>외운 문장</span><b>${learned} / ${PHRASES.length}개</b></div>
@@ -592,7 +594,7 @@ $app.addEventListener("click", e => {
   else if (go === "todayAll") practice(todayIds(), "오늘 본 문장", "home");
   else if (go === "dayPractice") practice(dayIds(openDay), `${openDay}일차 연습`, "day");
   else if (go === "hardPractice") startRun("hard", SRS.shuffle(SRS.hardIds(S, ORDERED)).map(id => ({ id, kind: "hardp" })), { back: "hard" });
-  else if (go === "introOk") { S.seenPat[BY.get(run.items[run.i].id).pat] = true; save(); run.intro = false; render(); }
+  else if (go === "introOk") { if (run.mode === "study") SRS.snap(S, day()); S.seenPat[BY.get(run.items[run.i].id).pat] = true; save(); run.intro = false; render(); }
   else if (go === "hint") { run.hint = true; render(); }
   else if (go === "show") { run.shown = true; render(); }
   else if (go === "star") { const id = run.items[run.i].id; SRS.setHard(S, id, !S.hard[id]); save(); toast(S.hard[id] ? "어려운 문장에 넣었어요" : "어려운 문장에서 뺐어요"); render(); }
@@ -602,6 +604,10 @@ $app.addEventListener("click", e => {
     advance();
   }
   else if (go === "prev") back();
+  else if (go === "redoDay") {
+    const n = SRS.dayNo(S, PLAN, day());
+    if (confirm(`오늘 한 기록을 지우고 ${n <= PLAN.length ? `${n}일차` : "오늘"}를 처음부터 할까요?`) && SRS.restartDay(S, day())) { save(); view = "home"; render(); toast("처음부터 다시 해요"); }
+  }
   else if (go === "quit") { view = run.mode === "study" ? "home" : run.back; render(); }
   else if (go === "home") { view = "home"; render(); }
   else if (go === "reset") {

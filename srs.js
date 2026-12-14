@@ -29,8 +29,25 @@ const SRS = (() => {
 
   const dayOf = (s, day) => (s.days[day] ||= { new: 0, done: 0, again: 0, hard: 0, good: 0, missed: [], added: [] });
 
+  /* 그날 처음 바뀌기 직전 상태를 한 벌 남긴다 ('오늘 처음부터 다시'에 씀) */
+  function snap(s, day) {
+    if (s.snap && s.snap.day === day) return;
+    s.snap = { day, start: s.start, cards: JSON.parse(JSON.stringify(s.cards)), hard: { ...s.hard }, seenPat: { ...s.seenPat } };
+  }
+  /* 오늘 한 것을 모두 되돌려 그날을 처음부터 (대표님: "1일차 다시 하고 싶은데") */
+  function restartDay(s, day) {
+    if (s.snap && s.snap.day === day) {
+      Object.assign(s, { start: s.snap.start, cards: s.snap.cards, hard: s.snap.hard, seenPat: s.snap.seenPat });
+    } else if (day === s.start) {          // 남겨 둔 것이 없는 첫날(예전 기록): 첫날은 모두 오늘 한 것
+      Object.assign(s, { cards: {}, hard: {}, seenPat: {} });
+    } else return false;
+    delete s.days[day]; s.snap = null;
+    return true;
+  }
+
   /* 채점을 기록하고, 되돌릴 때 쓸 표(token)를 돌려준다 */
   function record(s, id, g, day, isNew) {
+    snap(s, day);
     const tok = { id, g, isNew, prev: s.cards[id] ? { ...s.cards[id] } : null, newDay: !s.days[day], missed: false, hard: false };
     s.cards[id] = grade(s.cards[id], g, day);
     const d = dayOf(s, day);
@@ -65,6 +82,7 @@ const SRS = (() => {
 
   /* 새 문장 '처음 보기'를 본 것을 그날 기록에 남긴다 (문제 전에 나가도 다시 보기부터 하지 않게) */
   function markShown(s, id, day) {
+    snap(s, day);
     const d = dayOf(s, day);
     (d.shown ||= []).includes(id) || d.shown.push(id);
   }
@@ -156,6 +174,6 @@ const SRS = (() => {
   }
 
   return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
-           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages, markShown, pagesLeft, addRepeat, dropRepeat };
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages, markShown, pagesLeft, addRepeat, dropRepeat, snap, restartDay };
 })();
 if (typeof module !== "undefined") module.exports = SRS;
