@@ -186,11 +186,12 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .cal button{background:var(--card);border-radius:14px;padding:8px 4px 7px;text-align:center;line-height:1.2;position:relative;border:2px solid transparent}
 .cal .dn{font-size:17px;font-weight:800}
 .cal .dd{font-size:11px;color:var(--ink3)}
-.cal .dl{font-size:11px;font-weight:700;color:var(--ink2);margin-top:3px}
+.cal .dl{font-size:13px;font-weight:800;color:var(--ink);margin-top:3px}
+.cal .ds{font-size:10.5px;font-weight:600;color:var(--ink3);margin-top:1px}
 .cal .rv .dl{color:var(--violet)}
 .cal .fn .dl{color:var(--green)}
 .cal .done{background:var(--ink)}
-.cal .done .dn,.cal .done .dl{color:#fff}.cal .done .dd{color:#aab}
+.cal .done .dn,.cal .done .dl{color:#fff}.cal .done .ds{color:#aab}.cal .done .dd{color:#aab}
 .cal .today{border-color:var(--ink)}
 .cal .skip{opacity:.5}
 .cal .done::after{content:"✓";position:absolute;top:3px;right:6px;font-size:11px;color:#7ee2a8;font-weight:800}
@@ -207,8 +208,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="phrases.js?v=7"></script>
-<script src="srs.js?v=7"></script>
+<script src="phrases.js?v=8"></script>
+<script src="srs.js?v=8"></script>
 <script>
 /* ---------- 저장 ---------- */
 const KEY = "jp81.v1";
@@ -457,7 +458,9 @@ function Done() {
 function dayLabel(k) {
   const ph = phaseOf(k);
   const f = dayIds(k).length;
-  return ph === "new" ? (k === 1 ? `새 ${f}` : `새${f}+복${PLAN.pages - 2 * f}`) : `복습 ${PLAN.pages}`;
+  /* 칸에는 크게 '10쪽', 작게 문장 수 (대표님: "매일 10개로" → 칸에 10쪽으로 보이게) */
+  const sub = ph === "new" ? (k === 1 ? `새${f}` : `새${f}·복${PLAN.pages - 2 * f}`) : `복${PLAN.pages}`;
+  return `<div class="dl">${PLAN.pages}쪽</div><div class="ds">${sub}</div>`;
 }
 function newSizeText(from = 1) {
   const sizes = [...Array(PLAN.newDays - from + 1)].map((_, i) => dayIds(i + from).length), lo = Math.min(...sizes), hi = Math.max(...sizes);
@@ -470,7 +473,7 @@ function Plan() {
   const cells = [...Array(PLAN.length)].map((_, i) => {
     const k = i + 1, date = dateOf(k), done = S.days[date] && S.days[date].done, ph = phaseOf(k);
     const cls = [ph === "review" ? "rv" : "", done ? "done" : "", k === n ? "today" : "", !done && k < n ? "skip" : ""].join(" ");
-    return `<button class="${cls}" data-day="${k}"><div class="dn">${k}</div><div class="dd">${short(date)}</div><div class="dl">${dayLabel(k)}</div></button>`;
+    return `<button class="${cls}" data-day="${k}"><div class="dn">${k}</div><div class="dd">${short(date)}</div>${dayLabel(k)}</button>`;
   }).join("");
   $app.innerHTML = `<div class="screen">
     <h1>30일 계획</h1>
