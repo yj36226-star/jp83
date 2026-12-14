@@ -77,7 +77,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 
 /* 공부 */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
-.top .x{font-size:26px;color:var(--ink2);line-height:1;padding:4px 6px 4px 0}
+.top .nav{font-size:14px;font-weight:700;color:var(--ink2);background:var(--card);border-radius:99px;padding:7px 11px;white-space:nowrap}
+.top .nav:disabled{opacity:.35}
 .top .bar{flex:1;height:6px}
 .top .cnt{font-size:14px;font-weight:700}
 .tag{display:inline-block;font-size:13px;font-weight:600;color:var(--ink2);background:var(--card);border-radius:8px;padding:3px 9px;margin:0 4px 4px 0}
@@ -129,6 +130,7 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .gr .r{background:var(--red-bg);color:var(--red)}
 .gr .a{background:var(--amber-bg);color:var(--amber)}
 .gr .g{background:var(--green-bg);color:var(--green)}
+.gr .picked{outline:2.5px solid currentColor;outline-offset:-2.5px}
 
 /* 오늘 끝 */
 .fin{text-align:center;padding-top:22px}
@@ -205,8 +207,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="phrases.js?v=5"></script>
-<script src="srs.js?v=5"></script>
+<script src="phrases.js?v=6"></script>
+<script src="srs.js?v=6"></script>
 <script>
 /* ---------- 저장 ---------- */
 const KEY = "jp81.v1";
@@ -324,11 +326,16 @@ const practice = (ids, title, back) => {
   startRun("practice", SRS.lesson(ids.filter(id => !S.cards[id]).map(e), ids.filter(id => S.cards[id]).map(e)), { title, back });
 };
 
+/* 위 막대: 이전 · 진행 · 쪽수 · 홈 ('이제 복습!'과 '한 번 더'는 쪽수에 안 셈) */
+function topBar() {
+  const { pos, total } = SRS.pages(run.items, run.i);
+  return `<div class="top"><button class="nav" data-go="prev"${run.i === 0 ? " disabled" : ""}>‹ 이전</button><div class="bar"><i style="width:${pos / total * 100}%"></i></div><span class="cnt">${pos} / ${total}</span><button class="nav" data-go="home">⌂ 홈</button></div>`;
+}
 function Study() {
   const it = run.items[run.i], total = run.items.length;
   if (it.kind === "break") {
     const nLearn = run.items.slice(0, run.i).filter(e => e.kind === "learn").length, nRev = total - run.i - 1 - nLearn;
-    $app.innerHTML = `<div class="screen"><div class="top"><button class="x" data-go="quit" aria-label="닫기">×</button><div class="bar"><i style="width:${run.i / total * 100}%"></i></div><span class="cnt">${run.i + 1} / ${total}</span></div>
+    $app.innerHTML = `<div class="screen">${topBar()}
       <div class="brk"><div class="ic">✓</div><h2>이제 복습!</h2>
         <p>새 문장 ${nLearn}개${nRev > 0 ? `와 전에 배운 문장 ${nRev}개` : ""}를 섞어서 문제로 내요.</p>
         <p class="sub">한국어를 보고 일본어를 떠올린 다음 정답을 확인해요. 틀린 문장은 조금 뒤에 한 번 더 나와요.</p></div>
@@ -340,7 +347,7 @@ function Study() {
   const kindTag = { learn: `<span class="tag new">처음 보기</span>`, new: `<span class="tag new">새 문장</span>`, rev: `<span class="tag rev">복습</span>`, again: `<span class="tag again">한 번 더</span>`,
     prac: `<span class="tag prac">${esc(run.title || "연습")}</span>`, hardp: `<span class="tag hardp">★ 어려운 문장</span>` }[it.kind];
   const patTag = p.pat === null ? `<span class="tag">통째로</span>` : `<span class="tag">패턴 ${p.pat + 1}</span>`;
-  const top = `<div class="top"><button class="x" data-go="quit" aria-label="닫기">×</button><div class="bar"><i style="width:${run.i / total * 100}%"></i></div><span class="cnt">${run.i + 1} / ${total}</span></div>
+  const top = `${topBar()}
     <div>${kindTag}${patTag}</div>`;
   if (run.intro) {
     const P = PATTERNS[p.pat], cnt = PHRASES.filter(x => x.pat === p.pat).length;
@@ -369,13 +376,13 @@ function Study() {
         <button class="btn dark" data-go="next">따라 말했어요</button></div>`
     : run.mode === "study"
     ? `<div class="grade"><p>얼마나 기억났어요?</p><div class="gr">
-        <button class="r" data-grade="again">몰랐어요<small>조금 뒤 한 번 더</small></button>
-        <button class="a" data-grade="hard">헷갈렸어요<small>조금 뒤 한 번 더</small></button>
-        <button class="g" data-grade="good">알았어요<small>${it.kind === "again" ? "통과" : "다음 문장"}</small></button></div></div>`
+        <button class="r${it.picked === "again" ? " picked" : ""}" data-grade="again">몰랐어요<small>조금 뒤 한 번 더</small></button>
+        <button class="a${it.picked === "hard" ? " picked" : ""}" data-grade="hard">헷갈렸어요<small>조금 뒤 한 번 더</small></button>
+        <button class="g${it.picked === "good" ? " picked" : ""}" data-grade="good">알았어요<small>${it.kind === "again" ? "통과" : "다음 문장"}</small></button></div></div>`
     : run.mode === "hard"
     ? `<div class="grade"><div class="gr two">
-        <button class="a" data-hardres="keep">아직 어려워요<small>계속 모아 둬요</small></button>
-        <button class="g" data-hardres="done">이제 외웠어요<small>어려운 문장에서 빼요</small></button></div></div>`
+        <button class="a${it.picked === "keep" ? " picked" : ""}" data-hardres="keep">아직 어려워요<small>계속 모아 둬요</small></button>
+        <button class="g${it.picked === "done" ? " picked" : ""}" data-hardres="done">이제 외웠어요<small>어려운 문장에서 빼요</small></button></div></div>`
     : `<div class="grade"><button class="btn dark" data-go="next">${run.i + 1 < total ? "다음" : "끝"}</button></div>`;
   $app.innerHTML = `<div class="screen">${top}
     <div class="ans">
@@ -389,6 +396,26 @@ function Study() {
     ${run.mode === "hard" ? "" : `<button class="star${isHard ? " on" : ""}" data-go="star">${isHard ? "★ 어려운 문장에 들어 있어요" : "☆ 어려운 문장에 넣기"}</button>`}
     ${bottom}
   </div>`;
+}
+/* 전에 누른 답을 되돌린다 (그 답으로 생긴 '한 번 더'도 같이 뺀다) */
+function undoPick(it) {
+  if (!it.picked) return;
+  if (it.rq) {
+    const k = run.items.indexOf(it.rq);
+    if (k > run.i) { undoPick(it.rq); run.items.splice(k, 1); }
+    run.tries[it.id]--; it.rq = null;
+  }
+  if (it.tok) { SRS.unrecord(S, day(), it.tok); run.counts[it.picked]--; it.tok = null; }
+  else if (it.kind === "again") run.repeats--;
+  if (it.wasHard) SRS.setHard(S, it.id, true);
+  it.picked = null; it.wasHard = false; save();
+}
+function back() {
+  if (run.i === 0) return;
+  run.i--; run.hint = false; run.intro = false;
+  const it = run.items[run.i];
+  run.shown = it.kind !== "break";       // 지나온 문제는 정답과 전에 누른 답을 보여 준다
+  render();
 }
 function advance() {
   run.i++; run.shown = false; run.hint = false;
@@ -523,17 +550,24 @@ $app.addEventListener("click", e => {
   if (b.dataset.day) { openDay = +b.dataset.day; view = "day"; render(); return; }
   if (b.dataset.grade) {
     const it = run.items[run.i], g = b.dataset.grade;
+    undoPick(it);                        // '이전'으로 와서 다시 누른 경우
     if (it.kind !== "again") {           // 처음 볼 때만 복습 날짜에 반영
       SRS.begin(S, PLAN, day());
-      SRS.record(S, it.id, g, day(), !!it.isNew && !S.cards[it.id]); save();
+      it.tok = SRS.record(S, it.id, g, day(), !!it.isNew && !S.cards[it.id]); save();
       run.counts[g]++;
     } else run.repeats++;
-    if (g !== "good" && (run.tries[it.id] = (run.tries[it.id] || 0) + 1) <= 3)
-      run.items = SRS.requeue(run.items, run.i, { id: it.id, kind: "again" });
+    it.picked = g;
+    if (g !== "good" && (run.tries[it.id] = (run.tries[it.id] || 0) + 1) <= 3) {
+      it.rq = { id: it.id, kind: "again" };
+      run.items = SRS.requeue(run.items, run.i, it.rq);
+    }
     advance(); return;
   }
   if (b.dataset.hardres) {
-    if (b.dataset.hardres === "done") { SRS.setHard(S, run.items[run.i].id, false); save(); }
+    const it = run.items[run.i];
+    undoPick(it);
+    it.picked = b.dataset.hardres; it.wasHard = !!S.hard[it.id];
+    if (it.picked === "done") { SRS.setHard(S, it.id, false); save(); }
     advance(); return;
   }
   const go = b.dataset.go;
@@ -548,6 +582,7 @@ $app.addEventListener("click", e => {
   else if (go === "show") { run.shown = true; render(); }
   else if (go === "star") { const id = run.items[run.i].id; SRS.setHard(S, id, !S.hard[id]); save(); toast(S.hard[id] ? "어려운 문장에 넣었어요" : "어려운 문장에서 뺐어요"); render(); }
   else if (go === "next") advance();
+  else if (go === "prev") back();
   else if (go === "quit") { view = run.mode === "study" ? "home" : run.back; render(); }
   else if (go === "home") { view = "home"; render(); }
   else if (go === "reset") {

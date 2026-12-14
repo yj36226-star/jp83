@@ -29,16 +29,36 @@ const SRS = (() => {
 
   const dayOf = (s, day) => (s.days[day] ||= { new: 0, done: 0, again: 0, hard: 0, good: 0, missed: [], added: [] });
 
+  /* 채점을 기록하고, 되돌릴 때 쓸 표(token)를 돌려준다 */
   function record(s, id, g, day, isNew) {
+    const tok = { id, g, isNew, prev: s.cards[id] ? { ...s.cards[id] } : null, newDay: !s.days[day], missed: false, hard: false };
     s.cards[id] = grade(s.cards[id], g, day);
     const d = dayOf(s, day);
     d.done += 1; d[g] += 1;
     if (isNew) d.new += 1;
-    if (g === "again" && !d.missed.includes(id)) d.missed.push(id);
+    if (g === "again" && !d.missed.includes(id)) { d.missed.push(id); tok.missed = true; }
     if (g === "again" && s.cards[id].lapses >= HARD_AFTER && !s.hard[id]) {
-      s.hard[id] = true;
+      s.hard[id] = true; tok.hard = true;
       (d.added ||= []).push(id);
     }
+    return tok;
+  }
+
+  /* '이전'으로 돌아가 다시 누를 때: 그 채점 하나를 처음 상태로 되돌린다 */
+  function unrecord(s, day, tok) {
+    const { id, g } = tok, d = s.days[day];
+    if (tok.prev) s.cards[id] = tok.prev; else delete s.cards[id];
+    if (tok.hard) { delete s.hard[id]; d.added = d.added.filter(x => x !== id); }
+    if (tok.missed) d.missed = d.missed.filter(x => x !== id);
+    if (tok.newDay) { delete s.days[day]; return; }
+    d.done -= 1; d[g] -= 1;
+    if (tok.isNew) d.new -= 1;
+  }
+
+  /* 쪽수: '이제 복습!' 신호와 '한 번 더'는 세지 않는다 */
+  function pages(items, i) {
+    const counted = e => e.kind !== "break" && e.kind !== "again";
+    return { pos: items.slice(0, i + 1).filter(counted).length, total: items.filter(counted).length };
   }
 
   function setHard(s, id, on) { if (on) s.hard[id] = true; else delete s.hard[id]; }
@@ -102,6 +122,6 @@ const SRS = (() => {
   }
 
   return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
-           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson };
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages };
 })();
 if (typeof module !== "undefined") module.exports = SRS;
