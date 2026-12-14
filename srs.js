@@ -64,19 +64,21 @@ const SRS = (() => {
   function setHard(s, id, on) { if (on) s.hard[id] = true; else delete s.hard[id]; }
   const hardIds = (s, phrases) => phrases.filter(p => s.hard[p.id]).map(p => p.id);
 
-  /* 오늘 볼 문장 (하루 plan.maxPerDay개까지, 오늘 이미 본 문장 수만큼 줄어듦)
-     - 새 문장: 계획한 날이 된 것 (빠진 날을 따라잡을 때도 하루 plan.freshCap개까지)
-     - 복습: 남은 자리를 날짜가 된 문장부터 채우고, 그래도 남으면 어려운 문장 > 오래 못 본 문장으로 채움 (반복) */
+  /* 오늘 볼 문장: 하루 plan.pages쪽 (새 문장은 '처음 보기' + 문제로 2쪽, 복습은 문제 1쪽)
+     - 새 문장: 그날 계획한 만큼 (빠진 날을 따라잡을 때는 하루 plan.catchUp개까지)
+     - 복습: 남은 쪽을 날짜가 된 문장부터 채우고, 그래도 남으면 어려운 문장 > 오래 못 본 문장으로 채움 (반복)
+     - 오늘 이미 한 만큼 줄어듦 */
   function todayQueue(s, phrases, plan, day) {
     const n = dayNo(s, plan, day), out = { n, fresh: [], review: [] };
     if (n < 1) return out;
     const card = p => s.cards[p.id];
-    let room = plan.maxPerDay - phrases.filter(p => card(p) && card(p).last === day).length;
-    if (room <= 0) return out;
     const newToday = (s.days[day] || {}).new || 0;
+    let room = plan.pages - phrases.filter(p => card(p) && card(p).last === day).length - newToday;
+    if (room <= 0) return out;
+    const limit = Math.max(phrases.filter(p => p.day === n).length, plan.catchUp) - newToday;
     out.fresh = phrases.filter(p => !card(p) && p.day <= n).sort((a, b) => a.ord - b.ord)
-      .slice(0, Math.max(0, Math.min(plan.freshCap - newToday, room))).map(p => p.id);
-    room -= out.fresh.length;
+      .slice(0, Math.max(0, Math.min(limit, Math.floor(room / 2)))).map(p => p.id);
+    room -= out.fresh.length * 2;
     const seen = phrases.filter(p => card(p) && card(p).last !== day);
     const hard = p => (s.hard[p.id] ? 0 : 1);
     const due = seen.filter(p => card(p).due <= day)
