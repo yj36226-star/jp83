@@ -47,6 +47,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .big .n{font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1}
 .big .n small{font-size:20px;font-weight:700;margin-left:3px}
 .split{display:flex;gap:8px;margin:12px 0 16px}
+.big .pbar{height:6px;border-radius:3px;background:#e3e5ea;margin:12px 0 0;overflow:hidden}.big .pbar i{display:block;height:100%;background:var(--ink)}
+.big .left{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--ink2)}
 .split span{flex:1;background:#fff;border-radius:12px;padding:8px 11px;font-size:13.5px;color:var(--ink2)}
 .split b{display:block;font-size:19px;color:var(--ink)}
 .split em{display:block;font-style:normal;font-size:12px;color:var(--amber)}
@@ -208,8 +210,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="phrases.js?v=11"></script>
-<script src="srs.js?v=11"></script>
+<script src="phrases.js?v=12"></script>
+<script src="srs.js?v=12"></script>
 <script>
 /* ---------- 저장 ---------- */
 const KEY = "jp81.v1";
@@ -265,6 +267,7 @@ function Home() {
   const reps = ((S.days[d] || {}).repeat || []).length;      // 아직 안 한 '한 번 더' (쪽수에는 안 셈)
   const st = SRS.streak(S.days, d), learned = Object.values(S.cards).filter(SRS.learned).length;
   const shownAll = new Set(Object.values(S.days).flatMap(x => x.shown || []));
+  q.pending.forEach(id => shownAll.add(id));
   const seen = PHRASES.filter(p => S.cards[p.id] || shownAll.has(p.id)).length, today = S.days[d] || {}, nh = SRS.hardIds(S, PHRASES).length;
   let head, big, pats = "";
   if (ph === "start") {
@@ -278,8 +281,10 @@ function Home() {
     head = `<h1>${n <= PLAN.length ? `${n}일차<small>/ 30일</small>` : "30일 끝"}</h1><p class="phase">${label}</p>`;
     if (total || reps) {
       const chip = (lab, k, extra) => `<span>${lab}<b>${k}개</b>${extra || ""}</span>`;
-      big = `${total ? `<div class="n">${total}<small>쪽</small></div>` : `<div class="n">${reps}<small>개 한 번 더</small></div>`}
-        <div class="split">${q.fresh.length + q.pending.length ? chip("새 문장", q.fresh.length + q.pending.length, q.pending.length ? `<em>${q.pending.length}개는 보기 끝, 문제만</em>` : lateNew ? `<em>밀린 ${lateNew}개 포함</em>` : "") : ""}${q.review.length ? chip("복습", q.review.length) : ""}${reps ? chip("틀린 문장 한 번 더", reps) : ""}</div>
+      const all = doneToday + total;   // 오늘 전체 쪽 (보통 10)
+      big = `${!doneToday ? `<div class="n">${total}<small>쪽</small></div>`
+        : `<div class="n">${doneToday}<small>/ ${all}쪽 했어요</small></div><div class="pbar"><i style="width:${doneToday / all * 100}%"></i></div><p class="left">${total ? `남은 ${total}쪽` : "10쪽 다 했어요. 틀린 문장만 한 번 더 남았어요"}</p>`}
+        <div class="split">${q.fresh.length + q.pending.length ? chip("새 문장", q.fresh.length + q.pending.length, q.pending.length ? `<em>${q.pending.length === q.fresh.length + q.pending.length ? "" : `${q.pending.length}개는 `}보기는 했고 문제만 남았어요</em>` : lateNew ? `<em>밀린 ${lateNew}개 포함</em>` : "") : ""}${q.review.length ? chip("복습", q.review.length) : ""}${reps ? chip("틀린 문장 한 번 더", reps) : ""}</div>
         <button class="btn dark" data-go="study">${doneToday ? `이어서 하기 · ${total ? `${total}쪽 남음` : `한 번 더 ${reps}개`}` : "시작하기"}</button>`;
       const pi = [...new Set(q.fresh.map(id => BY.get(id).pat))];
       if (pi.length) pats = `<div class="pats"><h4>오늘 나오는 새 문장 모양</h4>${pi.map(i => i === null
