@@ -79,6 +79,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 .tabbar sup{position:absolute;top:0;left:calc(50% + 8px);background:var(--star);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 6px;line-height:1.4}
 
 /* 공부 */
+.runh{font-size:14px;color:var(--ink2);margin:0 2px 10px}
+.runh b{color:var(--ink);font-size:16px;margin-right:4px}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .top .nav{font-size:14px;font-weight:700;color:var(--ink2);background:var(--card);border-radius:99px;padding:7px 11px;white-space:nowrap}
 .top .nav:disabled{opacity:.35}
@@ -211,8 +213,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="phrases.js?v=13"></script>
-<script src="srs.js?v=13"></script>
+<script src="phrases.js?v=14"></script>
+<script src="srs.js?v=14"></script>
 <script>
 /* ---------- 저장 ---------- */
 const KEY = "jp81.v1";
@@ -340,9 +342,14 @@ const practice = (ids, title, back) => {
 };
 
 /* 위 막대: 이전 · 진행 · 쪽수 · 홈 ('이제 복습!'과 '한 번 더'는 쪽수에 안 셈) */
+function runLabel() {   // 공부 화면 맨 위: 지금 며칠째, 무엇을 하는지
+  if (run.mode === "study") { const n = SRS.dayNo(S, PLAN, day()); return n <= PLAN.length ? `<b>${n}일차</b> 오늘 공부 · ${n} / ${PLAN.length}일` : `<b>오늘 복습</b>`; }
+  if (run.mode === "hard") return `<b>★ 어려운 문장</b> 연습`;
+  return `<b>${esc(run.title || "연습")}</b> · 연습이라 복습 날짜는 그대로예요`;
+}
 function topBar() {
   const pg = SRS.pages(run.items, run.i), pos = pg.pos + run.offset, total = pg.total + run.offset;
-  return `<div class="top"><button class="nav" data-go="prev"${run.i === 0 ? " disabled" : ""}>‹ 이전</button><div class="bar"><i style="width:${pos / total * 100}%"></i></div><span class="cnt">${pos} / ${total}</span><button class="nav" data-go="home">⌂ 홈</button></div>`;
+  return `<p class="runh">${runLabel()}</p><div class="top"><button class="nav" data-go="prev"${run.i === 0 ? " disabled" : ""}>‹ 이전</button><div class="bar"><i style="width:${pos / total * 100}%"></i></div><span class="cnt">${pos} / ${total}</span><button class="nav" data-go="home">⌂ 홈</button></div>`;
 }
 function Study() {
   const it = run.items[run.i], total = run.items.length;
@@ -357,8 +364,8 @@ function Study() {
     return;
   }
   const p = BY.get(it.id);
-  const kindTag = { learn: `<span class="tag new">처음 보기</span>`, new: `<span class="tag new">새 문장</span>`, rev: `<span class="tag rev">복습</span>`, again: `<span class="tag again">한 번 더</span>`,
-    prac: `<span class="tag prac">${esc(run.title || "연습")}</span>`, hardp: `<span class="tag hardp">★ 어려운 문장</span>` }[it.kind];
+  const kindTag = { learn: `<span class="tag new">${S.cards[it.id] ? "다시 보기" : "처음 보기"}</span>`, new: `<span class="tag new">새 문장</span>`, rev: `<span class="tag rev">복습</span>`, again: `<span class="tag again">한 번 더</span>`,
+    prac: `<span class="tag prac">연습</span>`, hardp: `<span class="tag hardp">★ 어려운 문장</span>` }[it.kind];
   const patTag = p.pat === null ? `<span class="tag">통째로</span>` : `<span class="tag">패턴 ${p.pat + 1}</span>`;
   const top = `${topBar()}
     <div>${kindTag}${patTag}</div>`;
@@ -385,7 +392,7 @@ function Study() {
   }
   const c = S.cards[p.id], isHard = !!S.hard[p.id];
   const bottom = it.kind === "learn"
-    ? `<div class="grade"><p class="learn">처음 보는 문장이에요. 일본어와 발음을 보면서 소리 내서 3번 따라 말해 보세요. 새 문장을 다 보고 나면 섞어서 문제로 나와요.</p>
+    ? `<div class="grade"><p class="learn">${c ? "전에 본 문장이에요" : "처음 보는 문장이에요"}. 일본어와 발음을 보면서 소리 내서 3번 따라 말해 보세요. 새 문장을 다 보고 나면 섞어서 문제로 나와요.</p>
         <button class="btn dark" data-go="next">따라 말했어요</button></div>`
     : run.mode === "study"
     ? `<div class="grade"><p>얼마나 기억났어요?</p><div class="gr">
@@ -451,8 +458,8 @@ function Done() {
   const tn = tm.review + tm.fresh * 2;
   $app.innerHTML = `<div class="screen fin">
     <div class="check">✓</div>
-    <h2>오늘 ${todayIds().length}문장 끝!</h2>
-    <p>${tm.n <= PLAN.length ? `내일은 ${tm.n}일차예요.` : "내일도 복습할 문장이 나오면 알려 드려요."}</p>
+    <h2>${SRS.dayNo(S, PLAN, d) <= PLAN.length ? `${SRS.dayNo(S, PLAN, d)}일차 끝!` : "오늘 복습 끝!"}</h2>
+    <p>오늘 ${SRS.todayQueue(S, PHRASES, PLAN, d).done}쪽 다 했어요. ${tm.n <= PLAN.length ? `내일은 ${tm.n}일차예요.` : "내일도 복습할 문장이 나오면 알려 드려요."}</p>
     ${run.repeats ? `<p class="rep">틀린 문장을 ${run.repeats}번 더 반복했어요</p>` : ""}
     <div class="res"><div class="g"><b>${c.good}</b>알았어요</div><div class="a"><b>${c.hard}</b>헷갈렸어요</div><div class="r"><b>${c.again}</b>몰랐어요</div></div>
     <div class="week"><h4>최근 7일 <span>${st ? `연속 ${st}일째` : ""}</span></h4><div class="days">${week}</div></div>
@@ -521,7 +528,7 @@ function Day() {
     ${ph === "new" ? `<div class="pats">${pats.map(i => i === null ? `<div class="patchip"><span class="pj">통째로 외우기</span> <span class="pk">· 패턴 없이 한 문장</span></div>`
       : `<div class="patchip"><span class="pj">${esc(PATTERNS[i].ja)}</span> <span class="pk">(${esc(PATTERNS[i].pron)}): ${esc(PATTERNS[i].ko)}</span></div>`).join("")}</div>` : ""}
     ${ids.length ? `<div class="sec">문장 ${ids.length}개</div>${ids.map(id => itemHTML(BY.get(id))).join("")}
-      <button class="btn dark" style="margin-top:8px" data-go="dayPractice">이날 문장 연습하기 · ${ids.length}개</button>
+      <button class="btn dark" style="margin-top:8px" data-go="dayPractice">${k}일차 연습하기 · ${PLAN.pages}쪽</button>
       <p class="small" style="text-align:center;margin:8px 0 0">연습은 복습 날짜를 바꾸지 않아요</p>` : ""}
   </div>${tabbar()}`;
 }
@@ -592,7 +599,10 @@ $app.addEventListener("click", e => {
   else if (go === "preview") practice(dayIds(1), "1일차 미리 보기", "home");
   else if (go === "missed") practice((S.days[day()] || {}).missed || [], "한 번 더", view === "done" ? "home" : view);
   else if (go === "todayAll") practice(todayIds(), "오늘 본 문장", "home");
-  else if (go === "dayPractice") practice(dayIds(openDay), `${openDay}일차 연습`, "day");
+  else if (go === "dayPractice") {   // 그날 계획과 똑같이 10쪽: 새 문장 보기 + 문제, 전에 나온 문장 문제
+    const x = SRS.dayPractice(S, PHRASES, PLAN, openDay), e = id => ({ id, kind: "prac" });
+    startRun("practice", SRS.lesson(x.fresh.map(e), x.review.map(e)), { title: `${openDay}일차 연습`, back: "day" });
+  }
   else if (go === "hardPractice") startRun("hard", SRS.shuffle(SRS.hardIds(S, ORDERED)).map(id => ({ id, kind: "hardp" })), { back: "hard" });
   else if (go === "introOk") { if (run.mode === "study") SRS.snap(S, day()); S.seenPat[BY.get(run.items[run.i].id).pat] = true; save(); run.intro = false; render(); }
   else if (go === "hint") { run.hint = true; render(); }

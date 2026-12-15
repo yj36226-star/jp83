@@ -168,12 +168,25 @@ const SRS = (() => {
 
   /* 하루 공부 순서 (대표님: "문장 5개 나오고 그 다음에 순서 섞어서 복습, 이제 복습! 신호")
      1) 새 문장을 차례로 보여 주기(learn) 2) '이제 복습!' 신호(break) 3) 새 문장 + 복습 문장을 섞어서 문제로 */
+  /* 30일 달력 'N일차 연습': 그날 새 문장(보기 + 문제 2쪽) + 전에 나온 문장(문제 1쪽)으로 plan.pages쪽을 채운다 */
+  /* 전에 나온 문장은 어려운 문장 → 공부한 문장(복습 날짜 빠른 순) → 안 본 문장(가까운 날부터) */
+  function dayPractice(s, phrases, plan, k) {
+    const fresh = phrases.filter(p => p.day === k).sort((a, b) => a.ord - b.ord).map(p => p.id);
+    const room = Math.max(0, plan.pages - fresh.length * 2);
+    const rank = p => (s.hard[p.id] ? 0 : 2) + (s.cards[p.id] ? 0 : 1);
+    const due = p => s.cards[p.id].due;
+    const review = phrases.filter(p => p.day < k).sort((a, b) => rank(a) - rank(b)
+      || (s.cards[a.id] ? (due(a) < due(b) ? -1 : due(a) > due(b) ? 1 : a.ord - b.ord) : b.ord - a.ord))
+      .slice(0, room).map(p => p.id);
+    return { fresh, review };
+  }
+
   function lesson(fresh, others) {
     if (!fresh.length) return shuffle(others);
     return [...fresh.map(e => ({ ...e, kind: "learn" })), { kind: "break" }, ...shuffle([...fresh, ...others])];
   }
 
   return { LADDER, HARD_AFTER, today, addDays, diffDays, blank, startOf, dayNo, begin, grade, record,
-           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages, markShown, pagesLeft, addRepeat, dropRepeat, snap, restartDay };
+           setHard, hardIds, todayQueue, tomorrow, streak, learned, shuffle, requeue, lesson, unrecord, pages, markShown, pagesLeft, addRepeat, dropRepeat, snap, restartDay, dayPractice };
 })();
 if (typeof module !== "undefined") module.exports = SRS;
