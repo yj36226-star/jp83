@@ -213,8 +213,8 @@ h1 small{font-size:16px;color:var(--ink3);font-weight:600;margin-left:4px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="phrases.js?v=14"></script>
-<script src="srs.js?v=14"></script>
+<script src="phrases.js?v=15"></script>
+<script src="srs.js?v=15"></script>
 <script>
 /* ---------- 저장 ---------- */
 const KEY = "jp81.v1";
@@ -266,8 +266,9 @@ function tabbar() {
 /* ---------- ① 오늘 ---------- */
 function Home() {
   const d = day(), q = SRS.todayQueue(S, PHRASES, PLAN, d), n = q.n, ph = phaseOf(n);
-  const total = SRS.pagesLeft(q), doneToday = q.done;   // 남은 쪽: 새 문장은 보기 + 문제 2쪽
-  const reps = ((S.days[d] || {}).repeat || []).length;      // 아직 안 한 '한 번 더' (쪽수에는 안 셈)
+  const total = SRS.pagesLeft(q), doneToday = q.done;   // 남은 문장: 문제 하나가 1문장 ('처음 보기'는 안 셈)
+  const reps = ((S.days[d] || {}).repeat || []).length;      // 아직 안 한 '한 번 더' (문장 수에는 안 셈)
+  const begun = doneToday || ((S.days[d] || {}).shown || []).length;
   const st = SRS.streak(S.days, d), learned = Object.values(S.cards).filter(SRS.learned).length;
   const shownAll = new Set(Object.values(S.days).flatMap(x => x.shown || []));
   q.pending.forEach(id => shownAll.add(id));
@@ -280,24 +281,24 @@ function Home() {
       <button class="btn dark" data-go="preview">1일차 미리 보기 · 기록은 안 남아요</button>`;
   } else {
     const lateNew = q.fresh.filter(id => BY.get(id).day < n).length;
-    const label = { new: `새 문장 보기 + 섞어서 복습 · 하루 ${PLAN.pages}쪽`, review: `복습 · 하루 ${PLAN.pages}쪽`, after: "30일 계획 끝! 이제 복습만 해요" }[ph];
+    const label = { new: `새 문장 + 복습 · 하루 ${PLAN.pages}문장`, review: `복습 · 하루 ${PLAN.pages}문장`, after: "30일 계획 끝! 이제 복습만 해요" }[ph];
     head = `<h1>${n <= PLAN.length ? `${n}일차<small>/ 30일</small>` : "30일 끝"}</h1><p class="phase">${label}</p>`;
     if (total || reps) {
       const chip = (lab, k, extra) => `<span>${lab}<b>${k}개</b>${extra || ""}</span>`;
-      const all = doneToday + total;   // 오늘 전체 쪽 (보통 10)
-      big = `${!doneToday ? `<div class="n">${total}<small>쪽</small></div>`
-        : `<div class="n">${doneToday}<small>/ ${all}쪽 했어요</small></div><div class="pbar"><i style="width:${doneToday / all * 100}%"></i></div><p class="left">${total ? `남은 ${total}쪽` : "10쪽 다 했어요. 틀린 문장만 한 번 더 남았어요"}</p>`}
-        <div class="split">${q.fresh.length + q.pending.length ? chip("새 문장", q.fresh.length + q.pending.length, q.pending.length ? `<em>${q.pending.length === q.fresh.length + q.pending.length ? "" : `${q.pending.length}개는 `}보기는 했고 문제만 남았어요</em>` : lateNew ? `<em>밀린 ${lateNew}개 포함</em>` : "") : ""}${q.review.length ? chip("복습", q.review.length) : ""}${reps ? chip("틀린 문장 한 번 더", reps) : ""}</div>
-        <button class="btn dark" data-go="study">${doneToday ? `이어서 하기 · ${total ? `${total}쪽 남음` : `한 번 더 ${reps}개`}` : "시작하기"}</button>`;
+      const all = doneToday + total;   // 오늘 전체 문장 (보통 10)
+      big = `${!doneToday ? `<div class="n">${total}<small>문장</small></div>`
+        : `<div class="n">${doneToday}<small>/ ${all}문장 했어요</small></div><div class="pbar"><i style="width:${doneToday / all * 100}%"></i></div><p class="left">${total ? `남은 ${total}문장` : `${all}문장 다 했어요. 틀린 문장만 한 번 더 남았어요`}</p>`}
+        <div class="split">${q.fresh.length + q.pending.length ? chip("새 문장", q.fresh.length + q.pending.length, q.pending.length ? `<em>${q.pending.length === q.fresh.length + q.pending.length ? "" : `${q.pending.length}개는 `}보기는 했고 문제만 남았어요</em>` : lateNew ? `<em>밀린 ${lateNew}개 포함</em>` : "") : ""}${q.review.length + q.extra.length ? chip("복습", q.review.length + q.extra.length, q.extra.length ? `<em>${q.review.length ? `${q.extra.length}개는 ` : ""}오늘 배운 문장 한 번 더</em>` : "") : ""}${reps ? chip("틀린 문장 한 번 더", reps) : ""}</div>
+        <button class="btn dark" data-go="study">${begun ? `이어서 하기 · ${total ? `${total}문장 남음` : `한 번 더 ${reps}개`}` : "시작하기"}</button>`;
       const pi = [...new Set(q.fresh.map(id => BY.get(id).pat))];
       if (pi.length) pats = `<div class="pats"><h4>오늘 나오는 새 문장 모양</h4>${pi.map(i => i === null
         ? `<div class="patchip"><span class="pj">통째로 외우기</span> <span class="pk">· 패턴 없이 한 문장</span></div>`
         : `<div class="patchip"><span class="pj">${esc(PATTERNS[i].ja)}</span> <span class="pk">(${esc(PATTERNS[i].pron)}): ${esc(PATTERNS[i].ko)}</span></div>`).join("")}</div>`;
     } else {
-      const tm = SRS.tomorrow(S, PHRASES, PLAN, d), tn = tm.review + tm.fresh * 2;
+      const tm = SRS.tomorrow(S, PHRASES, PLAN, d), tn = tm.review + tm.fresh;
       const missed = (today.missed || []).length, studied = todayIds().length;
       big = `<div class="doneh"><i>✓</i>${today.done ? "오늘 할 일 끝!" : "오늘은 할 문장이 없어요"}</div>
-        <p>내일 할 것: ${tn}쪽${tm.fresh ? ` (새 문장 ${tm.fresh}개 + 복습 ${tm.review}개)` : ""}</p>
+        <p>내일 할 것: ${tn}문장${tm.fresh ? ` (새 문장 ${tm.fresh}개 + 복습 ${tm.review}개)` : ""}</p>
         ${missed ? `<button class="btn dark" data-go="missed">오늘 몰랐던 것 다시 보기 · ${missed}개</button>` : ""}
         ${studied ? `<button class="btn ghost" data-go="todayAll">오늘 본 문장 전부 한 번 더 · ${studied}개</button>` : ""}`;
     }
@@ -333,31 +334,42 @@ function startStudy() {
   /* 새 문장을 차례로 보여 준 뒤 '이제 복습!', 그다음 새 문장 + 복습을 섞어서 문제로 */
   /* 보기 끝난 새 문장(pending)은 보기 없이 문제로만 */
   const reps = ((S.days[day()] || {}).repeat || []).map(id => ({ id, kind: "again" }));   // 홈에 가기 전 못 한 '한 번 더'
-  startRun("study", [...SRS.lesson(q.fresh.map(id => ({ id, kind: "new" })), [...q.pending.map(id => ({ id, kind: "new" })), ...q.review.map(id => ({ id, kind: "rev" }))]), ...reps], { back: "home", offset: q.done });   // offset: 오늘 이미 한 쪽부터 이어서 센다
+  /* extra: 복습할 문장이 모자라는 날(1·2일차) 오늘 배운 문장을 한 번 더 → 하루 10문장 */
+  startRun("study", [...SRS.lesson(q.fresh.map(id => ({ id, kind: "new" })), [...q.pending.map(id => ({ id, kind: "new" })), ...q.review.map(id => ({ id, kind: "rev" }))],
+    q.extra.map(id => ({ id, kind: "rev", extra: true }))), ...reps], { back: "home", offset: q.done });   // offset: 오늘 이미 푼 문장부터 이어서 센다
   if (run) reps.forEach(r => { run.tries[r.id] = (run.tries[r.id] || 0) + 1; });
+}
+/* 그날 계획과 똑같이 10문장: 새 문장 보기 + 문제, 전에 나온 문장 문제 (모자라면 그날 문장 한 번 더) */
+function dayRun(k, title, back) {
+  const x = SRS.dayPractice(S, PHRASES, PLAN, k), e = extra => id => ({ id, kind: "prac", extra });
+  startRun("practice", SRS.lesson(x.fresh.map(e(false)), x.review.map(e(false)), x.extra.map(e(true))), { title, back });
 }
 const practice = (ids, title, back) => {
   const e = id => ({ id, kind: "prac" });
   startRun("practice", SRS.lesson(ids.filter(id => !S.cards[id]).map(e), ids.filter(id => S.cards[id]).map(e)), { title, back });
 };
 
-/* 위 막대: 이전 · 진행 · 쪽수 · 홈 ('이제 복습!'과 '한 번 더'는 쪽수에 안 셈) */
+/* 위 막대: 이전 · 진행 · 문장 수 · 홈 ('처음 보기', '이제 복습!', '한 번 더'는 안 셈. 처음 보기에서는 '보기 1 / 3') */
 function runLabel() {   // 공부 화면 맨 위: 지금 며칠째, 무엇을 하는지
   if (run.mode === "study") { const n = SRS.dayNo(S, PLAN, day()); return n <= PLAN.length ? `<b>${n}일차</b> 오늘 공부 · ${n} / ${PLAN.length}일` : `<b>오늘 복습</b>`; }
   if (run.mode === "hard") return `<b>★ 어려운 문장</b> 연습`;
   return `<b>${esc(run.title || "연습")}</b> · 연습이라 복습 날짜는 그대로예요`;
 }
 function topBar() {
-  const pg = SRS.pages(run.items, run.i), pos = pg.pos + run.offset, total = pg.total + run.offset;
-  return `<p class="runh">${runLabel()}</p><div class="top"><button class="nav" data-go="prev"${run.i === 0 ? " disabled" : ""}>‹ 이전</button><div class="bar"><i style="width:${pos / total * 100}%"></i></div><span class="cnt">${pos} / ${total}</span><button class="nav" data-go="home">⌂ 홈</button></div>`;
+  const pg = SRS.pages(run.items, run.i), pos = pg.pos + run.offset, total = pg.total + run.offset, it = run.items[run.i];
+  const learns = run.items.filter(e => e.kind === "learn"), cnt = it && it.kind === "learn" ? `보기 ${learns.indexOf(it) + 1} / ${learns.length}` : `${pos} / ${total}`;
+  return `<p class="runh">${runLabel()}</p><div class="top"><button class="nav" data-go="prev"${run.i === 0 ? " disabled" : ""}>‹ 이전</button><div class="bar"><i style="width:${pos / total * 100}%"></i></div><span class="cnt">${cnt}</span><button class="nav" data-go="home">⌂ 홈</button></div>`;
 }
 function Study() {
   const it = run.items[run.i], total = run.items.length;
   if (it.kind === "break") {
-    const after = run.items.slice(run.i + 1), nLearn = after.filter(e => e.kind === "new").length, nRev = after.filter(e => e.kind === "rev").length;
+    const learnIds = new Set(run.items.filter(e => e.kind === "learn").map(e => e.id));
+    const after = run.items.slice(run.i + 1).filter(e => e.kind !== "again"), nExtra = after.filter(e => e.extra).length;
+    const nLearn = after.filter(e => !e.extra && (e.kind === "new" || learnIds.has(e.id))).length, nRev = after.length - nLearn;
     $app.innerHTML = `<div class="screen">${topBar()}
       <div class="brk"><div class="ic">✓</div><h2>이제 복습!</h2>
-        <p>새 문장 ${nLearn}개${nRev > 0 ? `와 전에 배운 문장 ${nRev}개` : ""}를 섞어서 문제로 내요.</p>
+        <p>새 문장 ${nLearn}개${nRev > 0 ? `와 복습 ${nRev}개` : ""}, 모두 ${after.length}문장을 문제로 내요.</p>
+        ${nExtra ? `<p class="sub">아직 복습할 문장이 모자라서 방금 본 문장 ${nExtra}개를 한 번 더 풀어요.</p>` : ""}
         <p class="sub">한국어를 보고 일본어를 떠올린 다음 정답을 확인해요. 틀린 문장은 조금 뒤에 한 번 더 나와요.</p></div>
       <button class="btn dark" data-go="next">복습 시작</button>
     </div>`;
@@ -455,15 +467,15 @@ function Done() {
     const ok = S.days[x] && S.days[x].done;
     return `<div>${wd(x)}<i class="${x === d && ok ? "now" : ok ? "ok" : ""}">${ok ? "✓" : x < d && x > first ? "–" : ""}</i></div>`;
   }).join("");
-  const tn = tm.review + tm.fresh * 2;
+  const tn = tm.review + tm.fresh;
   $app.innerHTML = `<div class="screen fin">
     <div class="check">✓</div>
     <h2>${SRS.dayNo(S, PLAN, d) <= PLAN.length ? `${SRS.dayNo(S, PLAN, d)}일차 끝!` : "오늘 복습 끝!"}</h2>
-    <p>오늘 ${SRS.todayQueue(S, PHRASES, PLAN, d).done}쪽 다 했어요. ${tm.n <= PLAN.length ? `내일은 ${tm.n}일차예요.` : "내일도 복습할 문장이 나오면 알려 드려요."}</p>
+    <p>오늘 ${SRS.todayQueue(S, PHRASES, PLAN, d).done}문장 다 했어요. ${tm.n <= PLAN.length ? `내일은 ${tm.n}일차예요.` : "내일도 복습할 문장이 나오면 알려 드려요."}</p>
     ${run.repeats ? `<p class="rep">틀린 문장을 ${run.repeats}번 더 반복했어요</p>` : ""}
     <div class="res"><div class="g"><b>${c.good}</b>알았어요</div><div class="a"><b>${c.hard}</b>헷갈렸어요</div><div class="r"><b>${c.again}</b>몰랐어요</div></div>
     <div class="week"><h4>최근 7일 <span>${st ? `연속 ${st}일째` : ""}</span></h4><div class="days">${week}</div></div>
-    <div class="next"><b>내일 할 것: ${tn}쪽</b>${[tm.fresh && `새 문장 ${tm.fresh}개`, tm.review && `복습 ${tm.review}개`].filter(Boolean).join(" · ") || "없어요"}</div>
+    <div class="next"><b>내일 할 것: ${tn}문장</b>${[tm.fresh && `새 문장 ${tm.fresh}개`, tm.review && `복습 ${tm.review}개`].filter(Boolean).join(" · ") || "없어요"}</div>
     ${added.length ? `<div class="added">★ 몰랐어요를 2번 누른 문장 ${added.length}개를 '어려운 문장'에 모아 두었어요.</div>` : ""}
     ${missed.length ? `<div class="miss"><h4>오늘 몰랐던 문장</h4>${missed.map(p => `<div><span>${esc(p.ko)}</span><span>${esc(p.ja)}</span></div>`).join("")}</div>` : ""}
     <div class="btns">
@@ -477,9 +489,9 @@ function Done() {
 function dayLabel(k) {
   const ph = phaseOf(k);
   const f = dayIds(k).length;
-  /* 칸에는 크게 '10쪽', 작게 문장 수 (대표님: "매일 10개로" → 칸에 10쪽으로 보이게) */
-  const sub = ph === "new" ? (k === 1 ? `새${f}` : `새${f}·복${PLAN.pages - 2 * f}`) : `복${PLAN.pages}`;
-  return `<div class="dl">${PLAN.pages}쪽</div><div class="ds">${sub}</div>`;
+  /* 칸에는 크게 '10문장', 작게 새 + 복습 = 10 (대표님: "무조건 10, 복습 포함해서") */
+  const sub = ph === "new" ? `새${f}·복${PLAN.pages - f}` : `복${PLAN.pages}`;
+  return `<div class="dl">${PLAN.pages}문장</div><div class="ds">${sub}</div>`;
 }
 function newSizeText(from = 1) {
   const sizes = [...Array(PLAN.newDays - from + 1)].map((_, i) => dayIds(i + from).length), lo = Math.min(...sizes), hi = Math.max(...sizes);
@@ -505,7 +517,7 @@ function Plan() {
     </div>
     <div class="sec">날짜를 누르면 그날 문장을 볼 수 있어요</div>
     <div class="cal">${cells}</div>
-    <p class="legend">하루 ${PLAN.pages}쪽이에요. 새 문장은 '처음 보기'와 문제로 2쪽, 복습 문장은 문제 1쪽이에요.<br>1일차: 새 문장 ${dayIds(1).length}개 (보기 ${dayIds(1).length}쪽 + 문제 ${dayIds(1).length}쪽)<br>2~${PLAN.length}일차: ${newSizeText(2)} + 남는 쪽은 복습<br>새 문장을 다 보면 '이제 복습!' 뒤에 섞어서 문제로 나와요<br>틀린 문장은 같은 날 조금 뒤에 한 번 더 나와요 (쪽수에는 안 세요)<br>못 한 날의 새 문장은 다음에 열 때 하루 ${PLAN.catchUp}개까지 따라잡아요</p>
+    <p class="legend">하루 ${PLAN.pages}문장이에요. 새 문장 + 복습 = ${PLAN.pages}문장을 문제로 풀어요.<br>새 문장은 문제 전에 '처음 보기'로 먼저 봐요 (문장 수에는 안 세요)<br>1일차: 새 문장 ${dayIds(1).length}개 + 복습 ${PLAN.pages - dayIds(1).length}개 (복습할 문장이 아직 없어서 오늘 배운 문장을 한 번 더)<br>2~${PLAN.length}일차: ${newSizeText(2)} + 나머지는 복습<br>틀린 문장은 같은 날 조금 뒤에 한 번 더 나와요 (문장 수에는 안 세요)<br>못 한 날의 새 문장은 다음에 열 때 하루 ${PLAN.catchUp}개까지 따라잡아요</p>
     <div class="sec">기록 저장</div>
     <div class="set">기록은 이 휴대폰에만 저장돼요. 사파리 방문 기록을 지우면 기록도 지워질 수 있어요.</div>
     <button class="danger" data-go="reset">처음부터 다시 하기</button>
@@ -517,7 +529,7 @@ function itemHTML(p, extra) {
 function Day() {
   const k = openDay, date = dateOf(k), ph = phaseOf(k);
   let ids = [], desc = "";
-  if (ph === "new") { ids = dayIds(k); const r = PLAN.pages - 2 * ids.length; desc = `새 문장 ${ids.length}개를 '처음 보기'로 본 뒤, ${r ? `전에 배운 문장 ${r}개와 ` : ""}섞어서 문제로 풀어요. 모두 ${PLAN.pages}쪽이에요.`; }
+  if (ph === "new") { ids = dayIds(k); const r = PLAN.pages - ids.length; desc = `새 문장 ${ids.length}개를 '처음 보기'로 먼저 본 뒤, 복습 ${r}개와 섞어서 모두 ${PLAN.pages}문장을 문제로 풀어요.${k <= 2 ? " 복습할 문장이 아직 모자라서 이날 배운 문장도 한 번 더 풀어요." : ""}`; }
   else desc = `새 문장 없이 복습만 하는 날이에요. 오래 못 본 문장과 어려운 문장부터 ${PLAN.pages}문장을 섞어서 풀어요.`;
   const pats = [...new Set(ids.map(id => BY.get(id).pat))];
   $app.innerHTML = `<div class="screen">
@@ -528,7 +540,7 @@ function Day() {
     ${ph === "new" ? `<div class="pats">${pats.map(i => i === null ? `<div class="patchip"><span class="pj">통째로 외우기</span> <span class="pk">· 패턴 없이 한 문장</span></div>`
       : `<div class="patchip"><span class="pj">${esc(PATTERNS[i].ja)}</span> <span class="pk">(${esc(PATTERNS[i].pron)}): ${esc(PATTERNS[i].ko)}</span></div>`).join("")}</div>` : ""}
     ${ids.length ? `<div class="sec">문장 ${ids.length}개</div>${ids.map(id => itemHTML(BY.get(id))).join("")}
-      <button class="btn dark" style="margin-top:8px" data-go="dayPractice">${k}일차 연습하기 · ${PLAN.pages}쪽</button>
+      <button class="btn dark" style="margin-top:8px" data-go="dayPractice">${k}일차 연습하기 · ${PLAN.pages}문장</button>
       <p class="small" style="text-align:center;margin:8px 0 0">연습은 복습 날짜를 바꾸지 않아요</p>` : ""}
   </div>${tabbar()}`;
 }
@@ -575,7 +587,7 @@ $app.addEventListener("click", e => {
     undoPick(it);                        // '이전'으로 와서 다시 누른 경우
     if (it.kind !== "again") {           // 처음 볼 때만 복습 날짜에 반영
       SRS.begin(S, PLAN, day());
-      it.tok = SRS.record(S, it.id, g, day(), !!it.isNew && !S.cards[it.id]); save();
+      it.tok = SRS.record(S, it.id, g, day(), !!it.isNew && !S.cards[it.id], !!it.extra); save();   // extra: 복습 날짜는 그대로
       run.counts[g]++;
     } else { run.repeats++; if (run.mode === "study") SRS.dropRepeat(S, day(), it.id); }
     it.picked = g;
@@ -596,13 +608,10 @@ $app.addEventListener("click", e => {
   }
   const go = b.dataset.go;
   if (go === "study") startStudy();
-  else if (go === "preview") practice(dayIds(1), "1일차 미리 보기", "home");
+  else if (go === "preview") dayRun(1, "1일차 미리 보기", "home");
   else if (go === "missed") practice((S.days[day()] || {}).missed || [], "한 번 더", view === "done" ? "home" : view);
   else if (go === "todayAll") practice(todayIds(), "오늘 본 문장", "home");
-  else if (go === "dayPractice") {   // 그날 계획과 똑같이 10쪽: 새 문장 보기 + 문제, 전에 나온 문장 문제
-    const x = SRS.dayPractice(S, PHRASES, PLAN, openDay), e = id => ({ id, kind: "prac" });
-    startRun("practice", SRS.lesson(x.fresh.map(e), x.review.map(e)), { title: `${openDay}일차 연습`, back: "day" });
-  }
+  else if (go === "dayPractice") dayRun(openDay, `${openDay}일차 연습`, "day");
   else if (go === "hardPractice") startRun("hard", SRS.shuffle(SRS.hardIds(S, ORDERED)).map(id => ({ id, kind: "hardp" })), { back: "hard" });
   else if (go === "introOk") { if (run.mode === "study") SRS.snap(S, day()); S.seenPat[BY.get(run.items[run.i].id).pat] = true; save(); run.intro = false; render(); }
   else if (go === "hint") { run.hint = true; render(); }
